@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bagaimana Mobil Bisa Diretas — Visualisasi Edukasi</title>
+<style>
+  :root{
+    --bg:#070b16;
+    --panel:#0e1526;
+    --panel2:#111a2d;
+    --line:#1e2b47;
+    --txt:#e9effd;
+    --muted:#93a2c4;
+    --dim:#6b7b9c;
+    --red:#ff4d6a;
+    --amber:#ffc46b;
+    --cyan:#4cc9f0;
+    --green:#2ee6a8;
+    --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 18% -12%, #14213f 0%, transparent 62%),
+      radial-gradient(900px 480px at 92% 0%, #1a1430 0%, transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1440px;margin:0 auto;padding:28px 22px 48px}
+  code,.mono{font-family:"Cascadia Code", Consolas, ui-monospace, monospace}
+
+  /* ---------- HERO ---------- */
+  .hero{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--green);border:1px solid rgba(46,230,168,.35);
+    background:rgba(46,230,168,.07);padding:6px 12px;border-radius:999px;
+    font-weight:700;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  h1{font-size:clamp(26px,3.4vw,42px);line-height:1.12;margin:12px 0 8px;letter-spacing:-.02em}
+  h1 span{background:linear-gradient(94deg,#ff8ea1,#ff4d6a 45%,#ffc46b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:720px;color:var(--muted);font-size:14.5px;margin:0}
+  .sub b{color:#cdd9f2;font-weight:600}
+  .hero-note{
+    max-width:330px;font-size:12.5px;color:var(--muted);
+    border-left:2px solid var(--amber);padding:8px 0 8px 14px;
+    background:linear-gradient(90deg,rgba(255,196,107,.06),transparent);
+    border-radius:0 10px 10px 0;
+  }
+  .hero-note strong{color:var(--amber)}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 402px;gap:16px;align-items:start}
+  .layout > *{min-width:0}
+  .card{
+    background:linear-gradient(180deg,#101a2e 0%,#0b1221 100%);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  .card-pad{padding:16px 18px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .card-head h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b9c8e6;font-weight:700}
+  .card-head .hint{font-size:11.5px;color:var(--dim)}
+
+  /* ---------- DIAGRAM ---------- */
+  .diagram-wrap{position:relative}
+  .diagram-scroll{overflow-x:auto;overflow-y:hidden;padding:6px 10px 2px;scrollbar-width:thin;scrollbar-color:#2a3a5c transparent}
+  .diagram-scroll::-webkit-scrollbar{height:8px}
+  .diagram-scroll::-webkit-scrollbar-thumb{background:#2a3a5c;border-radius:99px}
+  svg.diagram{display:block;width:100%;height:auto;overflow:visible}
+  .scroll-hint{display:none;font-size:10.5px;color:var(--dim)}
+  @media (max-width:880px){
+    svg.diagram{min-width:860px}
+    .scroll-hint{display:inline-flex;align-items:center}
+  }
+  .defense-chip{
+    position:absolute;top:16px;right:22px;
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11px;font-weight:600;color:#a9f2d8;
+    background:rgba(5,36,27,.92);
+    border:1px solid rgba(46,230,168,.45);
+    padding:6px 11px;border-radius:99px;
+    opacity:0;transform:translateY(-5px);pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .diagram-wrap.defense-on .defense-chip{opacity:1;transform:none}
+
+  .grid-bg{opacity:.5}
+  .body-car{
+    fill:#0d1626;stroke:#26354f;stroke-width:2;
+    filter:drop-shadow(0 0 24px rgba(76,201,240,.06));
+  }
+  .wheel{fill:#0a0f1a;stroke:#24314b;stroke-width:2}
+  .boundary{stroke:rgba(76,201,240,.3);stroke-width:1.6;stroke-dasharray:5 8;transition:stroke .3s ease}
+  .defense-on .boundary{stroke:rgba(46,230,168,.6)}
+  .defense-on .zone-tag{fill:#8fe9c9}
+  .zone-label{font-size:10px;letter-spacing:.16em;fill:#5d729a;font-weight:700}
+  .zone-sub{font-size:9px;letter-spacing:.1em;fill:#41536f}
+  .zone-tag{font-size:10px;letter-spacing:.06em;fill:#8fa4c9}
+
+  /* nodes */
+  .node{cursor:pointer;outline:none}
+  .node .halo{
+    fill:var(--red);opacity:0;transform-box:fill-box;transform-origin:center;
+    transition:opacity .25s ease;
+  }
+  .node .core{
+    fill:#131e33;stroke:#3a4a6b;stroke-width:2;
+    transition:fill .25s ease, stroke .25s ease;
+  }
+  .node .ico{font-size:10.5px;font-weight:800;letter-spacing:.04em;fill:#b9c9e8;text-anchor:middle;pointer-events:none}
+  .node .lbl{font-size:11px;fill:#8fa1c4;text-anchor:middle;pointer-events:none}
+  .node .lbl2{font-size:9.4px;fill:#63769a;text-anchor:middle;pointer-events:none;letter-spacing:.02em}
+  .node.surface .core{stroke:#a86a3a}
+  .node.surface .ico{fill:#ffc79a}
+  .node.gateway .core{stroke:var(--cyan);fill:#0d2230}
+  .node.gateway .ico{fill:var(--cyan)}
+  .node.ecu .core{stroke:#41577d}
+  .node.external .core{stroke:#7d3350;stroke-dasharray:4 4;fill:#1d1122}
+  .node.external .ico{fill:#ff9ab0}
+  .node:hover .core{stroke:#7f9ac9}
+  .node:focus-visible .core{stroke:var(--cyan);stroke-width:3}
+  .node.active .halo{opacity:.18}
+  .node.active .core{stroke:var(--red);fill:#2a1220}
+  .node.active .ico{fill:#ffb3c1}
+  .node.pulse .halo{animation:ping 1.5s ease-out infinite}
+  .node.selected .core{stroke:var(--amber);stroke-width:3}
+  .node.selected .ico{fill:var(--amber)}
+  @keyframes ping{
+    0%{opacity:.4;transform:scale(.72)}
+    70%{opacity:0;transform:scale(1.45)}
+    100%{opacity:0;transform:scale(1.45)}
+  }
+
+  /* links */
+  .link-base{fill:none;stroke:#2a3a5c;stroke-width:2;stroke-dasharray:5 8;opacity:.55}
+  .link{
+    fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;
+    opacity:0;stroke-dasharray:12 9;
+    filter:drop-shadow(0 0 6px rgba(255,77,106,.65));
+  }
+  .link.lit{opacity:1;animation:flow .7s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-42}}
+
+  /* defense overlay */
+  .shield{opacity:0;transform-box:fill-box;transform-origin:center;transition:opacity .3s ease, transform .3s ease}
+  .defense-on .shield{opacity:1}
+  .shield .s-bg{fill:#062a20;stroke:var(--green);stroke-width:1.6}
+  .shield .s-tick{stroke:var(--green);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .shield text{font-size:8px;fill:var(--green);font-weight:800;text-anchor:middle;letter-spacing:.04em}
+  .defense-on .link.lit{stroke:#ff8a9c}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:14px 22px;padding:10px 18px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:22px;height:0;border-top:2px dashed #2a3a5c}
+  .sw.red{border-top:2px solid var(--red);box-shadow:0 0 8px rgba(255,77,106,.5)}
+  .sw.cyan{border-top:2px dashed rgba(76,201,240,.6)}
+  .sw.green{border-top:2px solid var(--green)}
+  .dotmark{width:9px;height:9px;border-radius:50%;background:#31415f;border:1.5px solid #52658a}
+  .dotmark.gw{background:#0d2230;border-color:var(--cyan)}
+  .dotmark.ext{background:#1d1122;border-color:#7d3350;border-style:dashed}
+
+  /* ---------- PANEL ---------- */
+  .panel{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+  .scenario-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 14px 0}
+  .tab{
+    appearance:none;text-align:left;cursor:pointer;
+    background:#0c1424;border:1px solid var(--line);border-radius:12px;
+    color:var(--muted);padding:9px 10px;font:inherit;font-size:12px;line-height:1.3;
+    transition:.18s ease;display:flex;gap:8px;align-items:flex-start;
+  }
+  .tab .ti{font-size:14px;line-height:1}
+  .tab small{display:block;color:var(--dim);font-size:10px;margin-top:1px}
+  .tab:hover{border-color:#31456b;color:#d4def2}
+  .tab.on{background:linear-gradient(180deg,rgba(255,77,106,.14),rgba(255,77,106,.04));border-color:rgba(255,77,106,.55);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,77,106,.15)}
+  .tab.on small{color:#ffaebb}
+
+  .scenario-body{padding:14px 16px 16px}
+  .scenario-body h3{margin:0 0 4px;font-size:15.5px;letter-spacing:-.01em}
+  .scenario-body p.sum{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+
+  .controls{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .btn{
+    appearance:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;
+    border-radius:10px;border:1px solid var(--line);background:#101a2d;color:#cfdbf1;
+    padding:8px 12px;transition:.15s ease;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{border-color:#3a5079;background:#152039}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{
+    background:linear-gradient(180deg,#ff5d78,#e02f4d);border-color:#ff7d92;color:#fff;
+    box-shadow:0 6px 18px rgba(255,77,106,.25);flex:1;justify-content:center;
+  }
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.icon{width:34px;justify-content:center;padding:8px 0;font-size:15px;line-height:1}
+  .step-count{font-size:11px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  .dots{display:flex;gap:5px;margin-bottom:12px}
+  .dot{height:4px;flex:1;border-radius:99px;background:#1c2942;transition:.2s}
+  .dot.on{background:linear-gradient(90deg,#ff4d6a,#ffc46b);box-shadow:0 0 8px rgba(255,77,106,.5)}
+
+  .step-card{
+    border:1px solid #24334f;border-radius:13px;padding:12px 13px;
+    background:linear-gradient(180deg,rgba(255,77,106,.07),rgba(255,77,106,.015));
+    margin-bottom:12px;min-height:96px;
+  }
+  .step-kicker{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#ff8fa2;font-weight:800;margin-bottom:5px}
+  .step-card h4{margin:0 0 4px;font-size:13.5px}
+  .step-card p{margin:0;font-size:12.3px;color:#aebbd8}
+
+  .log{
+    background:#080e19;border:1px solid #1a2740;border-radius:11px;
+    padding:9px 10px;font-size:11.3px;max-height:132px;overflow:auto;
+    font-family:"Cascadia Code",Consolas,ui-monospace,monospace;color:#8fa4c9;
+  }
+  .log-line{display:flex;gap:8px;padding:2px 0;animation:fadein .3s ease}
+  .log-line .n{color:#4c5f80;flex:0 0 18px}
+  .log-line .m{color:#c7d5ee}
+  .log-line .m b{color:#ff9aac;font-weight:600}
+  @keyframes fadein{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+
+  .defense-toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:14px;padding:10px 12px;border:1px solid #234438;border-radius:12px;
+    background:linear-gradient(180deg,rgba(46,230,168,.07),rgba(46,230,168,.02));
+    cursor:pointer;user-select:none;
+  }
+  .defense-toggle .dt-txt{font-size:12px;color:#b9e9d7;font-weight:600}
+  .defense-toggle .dt-sub{display:block;font-size:10.5px;color:#6f9c8b;font-weight:400}
+  .switch{width:38px;height:21px;border-radius:99px;background:#22304a;border:1px solid #33456a;position:relative;flex:0 0 auto;transition:.2s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#7e8eab;transition:.2s}
+  .defense-toggle.on .switch{background:rgba(46,230,168,.3);border-color:var(--green)}
+  .defense-toggle.on .switch::after{left:19px;background:var(--green);box-shadow:0 0 10px var(--green)}
+
+  .mitig{margin-top:12px;border-top:1px solid var(--line);padding-top:11px}
+  .mitig h5{margin:0 0 7px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:800}
+  .mitig ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+  .mitig li{font-size:11.7px;color:#a9bad7;padding-left:18px;position:relative}
+  .mitig li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+  /* ---------- NODE DETAIL ---------- */
+  .node-detail{display:flex;gap:12px;align-items:flex-start;padding:13px 18px 15px;border-top:1px solid var(--line)}
+  .nd-avatar{
+    flex:0 0 38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:#13203a;border:1px solid #2b3d60;font-size:11px;font-weight:800;color:#9fb4da;letter-spacing:.03em;
+  }
+  .nd-body{min-width:0}
+  .nd-body h4{margin:0 0 2px;font-size:12.8px}
+  .nd-body p{margin:0;font-size:11.7px;color:var(--muted)}
+  .nd-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .tagx{font-size:9.5px;padding:2px 7px;border-radius:99px;border:1px solid #2d3f61;color:#8fa4c9;letter-spacing:.04em}
+  .tagx.hot{border-color:rgba(255,77,106,.45);color:#ffa3b4;background:rgba(255,77,106,.08)}
+  .tagx.safe{border-color:rgba(46,230,168,.4);color:#8fe9c9;background:rgba(46,230,168,.07)}
+
+  /* ---------- BOTTOM ---------- */
+  .bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px 18px}
+  .mini{
+    border:1px solid #1f2d47;border-radius:12px;padding:11px 12px;background:#0c1526;
+  }
+  .mini .k{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);font-weight:800;text-transform:uppercase;margin-bottom:4px}
+  .mini h5{margin:0 0 3px;font-size:12.4px}
+  .mini p{margin:0;font-size:11.4px;color:var(--muted)}
+
+  .def-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px 18px}
+  .def{
+    border:1px solid #1e3a33;border-radius:12px;padding:11px 12px;
+    background:linear-gradient(180deg,rgba(46,230,168,.05),rgba(46,230,168,.01));
+    position:relative;
+  }
+  .def .num{position:absolute;top:9px;right:11px;font-size:10px;font-weight:800;color:#2f6b57;font-family:monospace}
+  .def h5{margin:0 0 3px;font-size:12.3px;color:#d9f7ec}
+  .def p{margin:0;font-size:11.3px;color:#89a99e}
+
+  footer{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;
+    font-size:11px;color:#67789a;border-top:1px solid #16213a;padding-top:14px}
+  footer .ref{max-width:760px}
+  footer b{color:#93a7c9}
+  .pill{font-size:10px;border:1px solid #2a3a5c;padding:3px 8px;border-radius:99px;color:#8fa4c9;white-space:nowrap}
+
+  @media (max-width:1120px){
+    .layout{grid-template-columns:1fr}
+    .panel{position:static}
+    .bottom{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{padding:18px 12px 34px}
+    .scenario-tabs{grid-template-columns:1fr 1fr}
+    .mini-grid{grid-template-columns:1fr}
+    .def-grid{grid-template-columns:1fr}
+    .hero-note{max-width:none}
+    .node-detail{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <div class="badge"><span class="dot"></span> Materi edukasi &amp; pertahanan</div>
+      <h1>Bagaimana sebuah <span>mobil bisa diretas</span>?</h1>
+      <p class="sub">
+        Mobil modern adalah jaringan komputer di atas roda: puluhan ECU saling bicara lewat
+        <b>CAN bus</b>, dan beberapa di antaranya terhubung ke <b>internet, Bluetooth, dan kunci nirkabel</b>.
+        Peta di bawah menunjukkan titik masuk, jalur pivoting, dan titik-titik yang bisa menahannya.
+      </p>
+    </div>
+    <div class="hero-note">
+      <strong>Konteks nyata:</strong> dua peneliti keamanan, Charlie Miller &amp; Chris Valasek, membuktikan pada 2015
+      bahwa Jeep Cherokee bisa dikendalikan dari jarak jauh — lalu mempublikasikan temuannya agar bisa diperbaiki.
+      Halaman ini menjelaskan <em>mekanismenya secara konseptual</em>, tanpa kode eksploit.
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="layout">
+
+    <!-- LEFT: DIAGRAM -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Peta serangan &amp; arsitektur jaringan mobil</h2>
+        <span class="hint">Klik komponen untuk detail</span>
+      </div>
+
+      <div class="diagram-wrap" id="diagramWrap">
+        <div class="defense-chip">🛡 Mode pertahanan · frame difilter di gateway</div>
+        <div class="diagram-scroll">
+        <svg class="diagram" id="diagram" viewBox="0 0 1000 660" role="img" aria-label="Diagram arsitektur jaringan mobil dan jalur serangan">
+          <defs>
+            <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+              <path d="M34 0H0V34" fill="none" stroke="#16213a" stroke-width="1"/>
+            </pattern>
+            <marker id="arrowLit" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0 0 L10 5 L0 10 z" fill="#ff4d6a"/>
+            </marker>
+            <radialGradient id="glowRed" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ff4d6a" stop-opacity=".35"/>
+              <stop offset="100%" stop-color="#ff4d6a" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <rect class="grid-bg" x="0" y="0" width="1000" height="660" fill="url(#grid)"/>
+
+          <!-- CAR BODY -->
+          <rect class="body-car" x="150" y="120" width="700" height="400" rx="96"/>
+          <!-- wheels -->
+          <rect class="wheel" x="262" y="98" width="92" height="26" rx="12"/>
+          <rect class="wheel" x="648" y="98" width="92" height="26" rx="12"/>
+          <rect class="wheel" x="262" y="516" width="92" height="26" rx="12"/>
+          <rect class="wheel" x="648" y="516" width="92" height="26" rx="12"/>
+          <!-- ZONE LABELS -->
+          <text class="zone-label" x="252" y="492">ZONA KENDALI</text>
+          <text class="zone-sub" x="252" y="504">KRITIS · REM · MESIN · SETIR</text>
+          <text class="zone-label" x="692" y="492" text-anchor="middle">ZONA KONEKTIVITAS</text>
+          <text class="zone-sub" x="692" y="504" text-anchor="middle">INTERNET · BLUETOOTH · BODY</text>
+
+          <!-- BOUNDARY -->
+          <line class="boundary" x1="480" y1="138" x2="480" y2="508"/>
+          <text class="zone-tag" x="480" y="132" text-anchor="middle">GATEWAY · BATAS ZONA</text>
+
+          <!-- ATTACK LINKS (base) -->
+          <g id="linkBases">
+            <path class="link-base" d="M95 95 C300 55 600 75 748 200"/>
+            <path class="link-base" d="M895 535 C850 495 785 455 742 420"/>
+            <path class="link-base" d="M118 575 C60 480 52 300 78 220 C96 145 250 110 400 108 C520 106 600 120 636 138"/>
+            <path class="link-base" d="M628 160 C606 168 590 177 574 184"/>
+            <path class="link-base" d="M762 255 C748 320 725 355 706 370"/>
+            <path class="link-base" d="M660 405 C610 405 545 360 508 337"/>
+            <path class="link-base" d="M545 220 C525 245 505 275 494 292"/>
+            <path class="link-base" d="M452 300 C415 280 380 258 353 245"/>
+            <path class="link-base" d="M452 332 C415 352 380 382 353 395"/>
+            <path class="link-base" d="M480 433 L480 347"/>
+          </g>
+
+          <!-- ATTACK LINKS (animated overlay) -->
+          <g id="links">
+            <path class="link" id="ln-net-tcu" d="M95 95 C300 55 600 75 748 200" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-bt-hu" d="M895 535 C850 495 785 455 742 420" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-fob-key" d="M118 575 C60 480 52 300 78 220 C96 145 250 110 400 108 C520 106 600 120 636 138" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-key-bcm" d="M628 160 C606 168 590 177 574 184" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-tcu-hu" d="M762 255 C748 320 725 355 706 370" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-hu-gw" d="M660 405 C610 405 545 360 508 337" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-bcm-gw" d="M545 220 C525 245 505 275 494 292" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-gw-eng" d="M452 300 C415 280 380 258 353 245" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-gw-brk" d="M452 332 C415 352 380 382 353 395" marker-end="url(#arrowLit)"/>
+            <path class="link" id="ln-obd-gw" d="M480 433 L480 347" marker-end="url(#arrowLit)"/>
+          </g>
+
+          <!-- EXTERNAL NODES -->
+          <g class="node external" data-id="net" tabindex="0" role="button" aria-label="Internet dan cloud">
+            <circle class="halo" cx="70" cy="72" r="44"/>
+            <circle class="core" cx="70" cy="72" r="28"/>
+            <text class="ico" x="70" y="77">NET</text>
+            <text class="lbl" x="70" y="117">Internet</text>
+          </g>
+
+          <g class="node external" data-id="fob" tabindex="0" role="button" aria-label="Key fob">
+            <circle class="halo" cx="95" cy="592" r="44"/>
+            <circle class="core" cx="95" cy="592" r="28"/>
+            <text class="ico" x="95" y="597">FOB</text>
+            <text class="lbl" x="95" y="637">Kunci</text>
+          </g>
+
+          <g class="node external" data-id="bt" tabindex="0" role="button" aria-label="Penyerang Bluetooth atau Wi-Fi">
+            <circle class="halo" cx="918" cy="548" r="44"/>
+            <circle class="core" cx="918" cy="548" r="28"/>
+            <text class="ico" x="918" y="553">BT</text>
+            <text class="lbl" x="918" y="590">Radio dekat</text>
+          </g>
+
+          <!-- INTERNAL NODES -->
+          <g class="node surface" data-id="tcu" tabindex="0" role="button" aria-label="Telematics Control Unit">
+            <circle class="halo" cx="772" cy="228" r="46"/>
+            <circle class="core" cx="772" cy="228" r="30"/>
+            <text class="ico" x="772" y="232">TCU</text>
+            <text class="lbl" x="772" y="277">Telematika</text>
+            <text class="lbl2" x="772" y="290">modem seluler</text>
+          </g>
+
+          <g class="node surface" data-id="hu" tabindex="0" role="button" aria-label="Head unit infotainment">
+            <circle class="halo" cx="690" cy="398" r="46"/>
+            <circle class="core" cx="690" cy="398" r="30"/>
+            <text class="ico" x="690" y="402">HEAD</text>
+            <text class="lbl" x="690" y="447">Head unit</text>
+            <text class="lbl2" x="690" y="460">infotainment</text>
+          </g>
+
+          <g class="node gateway" data-id="gw" tabindex="0" role="button" aria-label="Gateway kendaraan">
+            <circle class="halo" cx="470" cy="315" r="48"/>
+            <circle class="core" cx="470" cy="315" r="31"/>
+            <text class="ico" x="470" y="319">GATE</text>
+            <text class="lbl" x="470" y="365">Gateway</text>
+            <text class="lbl2" x="470" y="378">penjaga batas</text>
+          </g>
+
+          <g class="node surface" data-id="bcm" tabindex="0" role="button" aria-label="Body Control Module">
+            <circle class="halo" cx="562" cy="190" r="42"/>
+            <circle class="core" cx="562" cy="190" r="27"/>
+            <text class="ico" x="562" y="194">BCM</text>
+            <text class="lbl" x="562" y="235">Body control</text>
+          </g>
+
+          <g class="node surface" data-id="key" tabindex="0" role="button" aria-label="Receiver keyless">
+            <circle class="halo" cx="655" cy="150" r="40"/>
+            <circle class="core" cx="655" cy="150" r="26"/>
+            <text class="ico" x="655" y="154">RKE</text>
+            <text class="lbl" x="655" y="194">Keyless rx</text>
+          </g>
+
+          <g class="node ecu" data-id="eng" tabindex="0" role="button" aria-label="ECU mesin">
+            <circle class="halo" cx="320" cy="235" r="44"/>
+            <circle class="core" cx="320" cy="235" r="29"/>
+            <text class="ico" x="320" y="239">ECM</text>
+            <text class="lbl" x="320" y="283">ECU mesin</text>
+          </g>
+
+          <g class="node ecu" data-id="brk" tabindex="0" role="button" aria-label="ECU rem dan setir">
+            <circle class="halo" cx="320" cy="405" r="44"/>
+            <circle class="core" cx="320" cy="405" r="29"/>
+            <text class="ico" x="320" y="409">BRK</text>
+            <text class="lbl" x="320" y="453">Rem &amp; setir</text>
+          </g>
+
+          <g class="node ecu" data-id="obd" tabindex="0" role="button" aria-label="Port OBD-II">
+            <circle class="halo" cx="480" cy="470" r="42"/>
+            <circle class="core" cx="480" cy="470" r="27"/>
+            <text class="ico" x="480" y="474">OBD</text>
+            <text class="lbl" x="480" y="512">Port OBD-II</text>
+          </g>
+
+          <!-- DEFENSE SHIELDS -->
+          <g class="shield" transform="translate(496,291)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+          <g class="shield" transform="translate(798,204)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+          <g class="shield" transform="translate(716,374)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+          <g class="shield" transform="translate(588,166)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+          <g class="shield" transform="translate(506,446)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+          <g class="shield" transform="translate(346,211)">
+            <circle class="s-bg" r="11"/>
+            <path class="s-tick" d="M-4 0 L-1 3.2 L4.4 -3.2"/>
+          </g>
+        </svg>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dotmark"></i> ECU / komponen</span>
+        <span><i class="dotmark gw"></i> Gateway</span>
+        <span><i class="dotmark ext"></i> Titik akses eksternal</span>
+        <span><i class="sw red"></i> Jalur serangan aktif</span>
+        <span><i class="sw green"></i> Titik pertahanan</span>
+        <span class="scroll-hint">↔ Geser untuk menjelajah diagram</span>
+      </div>
+
+      <div class="node-detail" id="nodeDetail">
+        <div class="nd-avatar" id="ndAvatar">?</div>
+        <div class="nd-body">
+          <h4 id="ndTitle">Inspeksi komponen</h4>
+          <p id="ndText">Klik salah satu komponen pada diagram untuk melihat perannya, tingkat paparannya, dan mengapa ia menarik bagi penyerang.</p>
+          <div class="nd-tags" id="ndTags"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROL PANEL -->
+    <aside class="panel">
+      <div class="card">
+        <div class="card-head" style="padding-bottom:0;border-bottom:none">
+          <h2>Skenario serangan</h2>
+        </div>
+
+        <div class="scenario-tabs" id="tabs">
+          <button class="tab on" data-scenario="remote">
+            <span class="ti">📡</span>
+            <span>Jarak jauh<small>lewat internet / seluler</small></span>
+          </button>
+          <button class="tab" data-scenario="keyless">
+            <span class="ti">🔑</span>
+            <span>Relay keyless<small>dua penyerang</small></span>
+          </button>
+          <button class="tab" data-scenario="obd">
+            <span class="ti">🔌</span>
+            <span>Colokan OBD-II<small>akses fisik</small></span>
+          </button>
+          <button class="tab" data-scenario="bt">
+            <span class="ti">📶</span>
+            <span>Bluetooth<small>head unit</small></span>
+          </button>
+        </div>
+
+        <div class="scenario-body">
+          <h3 id="scTitle">—</h3>
+          <p class="sum" id="scSummary">—</p>
+
+          <div class="controls">
+            <button class="btn icon" id="prevBtn" aria-label="Langkah sebelumnya">‹</button>
+            <button class="btn primary" id="playBtn">▶ Jalankan simulasi</button>
+            <button class="btn icon" id="nextBtn" aria-label="Langkah berikutnya">›</button>
+          </div>
+          <div class="dots" id="dots"></div>
+
+          <div class="step-card">
+            <div class="step-kicker" id="stepKicker">Langkah 1</div>
+            <h4 id="stepTitle">—</h4>
+            <p id="stepText">—</p>
+          </div>
+
+          <div class="log" id="log" aria-live="polite"></div>
+
+          <div class="defense-toggle" id="defenseToggle" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="dt-txt">Mode pertahanan</div>
+              <span class="dt-sub">Tampilkan titik yang memblokir serangan</span>
+            </div>
+            <div class="switch" aria-hidden="true"></div>
+          </div>
+
+          <div class="mitig">
+            <h5>Yang menahannya</h5>
+            <ul id="mitigList"></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom">
+    <section class="card">
+      <div class="card-head">
+        <h2>Kenapa CAN bus mudah disalahgunakan?</h2>
+      </div>
+      <div class="mini-grid">
+        <div class="mini">
+          <div class="k">01 · Broadcast</div>
+          <h5>Satu bus, banyak pembicara</h5>
+          <p>Semua ECU berbagi kabel yang sama. Frame disiarkan, tidak dialamatkan ke satu penerima.</p>
+        </div>
+        <div class="mini">
+          <div class="k">02 · Tanpa autentikasi</div>
+          <h5>Desain lama, isolasi fisik</h5>
+          <p>Tidak ada tanda tangan pengirim. Siapa pun yang menempel di bus bisa mengirim ID apa pun.</p>
+        </div>
+        <div class="mini">
+          <div class="k">03 · Arbitrase</div>
+          <h5>Prioritas ditentukan ID</h5>
+          <p>ID rendah menang saat bentrok. Frame “palsu” berprioritas tinggi bisa mendahului perintah asli.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Pertahanan berlapis</h2>
+      </div>
+      <div class="def-grid">
+        <div class="def"><span class="num">01</span><h5>Segmentasi &amp; gateway</h5><p>Infotainment, telematika, dan domain keselamatan dipisah. Gateway hanya meneruskan ID yang diizinkan.</p></div>
+        <div class="def"><span class="num">02</span><h5>Autentikasi pesan</h5><p>MAC/signature pada frame kritis (mis. SecOC) membuat frame palsu ditolak ECU penerima.</p></div>
+        <div class="def"><span class="num">03</span><h5>Deteksi anomali</h5><p>IDS memantau frekuensi dan kombinasi ID. Pola “mustahil” memicu alarm dan pembatasan.</p></div>
+        <div class="def"><span class="num">04</span><h5>Secure boot &amp; OTA</h5><p>Hanya firmware bertanda tangan yang berjalan, dan patch bisa dikirim tanpa ke bengkel.</p></div>
+        <div class="def"><span class="num">05</span><h5>Least privilege</h5><p>ECU hanya menerima perintah dari sumber berhak. Port debug dan fungsi diagnostik dimatikan di produksi.</p></div>
+        <div class="def"><span class="num">06</span><h5>Proses &amp; regulasi</h5><p>Threat modeling, ISO/SAE 21434, UN R155/R156, dan penetration test sebelum kendaraan dijual.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="ref">
+      <b>Catatan etika:</b> halaman ini menjelaskan mekanisme secara konseptual untuk tujuan belajar dan membangun pertahanan —
+      tidak memuat kode, payload, atau instruksi eksploitasi.
+      Referensi publik: Miller &amp; Valasek, <em>Remote Exploitation of an Unaltered Passenger Vehicle</em> (2015);
+      riset relay attack pada Passive Keyless Entry; ISO/SAE 21434; UN R155/R156.
+    </div>
+    <span class="pill">Defensive security · edukasi</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------------- DATA ---------------- */
+  const LINK = {
+    netTcu: "ln-net-tcu",
+    btHu: "ln-bt-hu",
+    fobKey: "ln-fob-key",
+    keyBcm: "ln-key-bcm",
+    tcuHu: "ln-tcu-hu",
+    huGw: "ln-hu-gw",
+    bcmGw: "ln-bcm-gw",
+    gwEng: "ln-gw-eng",
+    gwBrk: "ln-gw-brk",
+    obdGw: "ln-obd-gw"
+  };
+
+  const scenarios = {
+    remote: {
+      title: "Serangan jarak jauh lewat seluler",
+      summary: "Penyerang tidak perlu menyentuh mobil. Pintu masuknya adalah unit telematika (TCU) yang terhubung ke internet.",
+      steps: [
+        {
+          title: "Pemetaan target",
+          text: "Penyerang memindai alamat IP atau APN publik dan mencari unit telematika yang merespons. Tidak ada kontak fisik sama sekali.",
+          nodes: ["net", "tcu"],
+          links: [LINK.netTcu]
+        },
+        {
+          title: "Masuk ke ECU terdepan",
+          text: "Layanan di TCU atau head unit punya celah — firmware lama, port debug terbuka, atau API tanpa otentikasi. Penyerang mendapat eksekusi kode di dalam mobil.",
+          nodes: ["tcu", "hu"],
+          links: [LINK.tcuHu]
+        },
+        {
+          title: "Pivoting ke CAN bus",
+          text: "Dari ECU infotainment, penyerang bergerak menuju gateway. Kalau gateway meneruskan frame tanpa filter, batas zona keamanan ikut tembus.",
+          nodes: ["hu", "gw"],
+          links: [LINK.huGw]
+        },
+        {
+          title: "Injeksi frame CAN",
+          text: "Frame dengan ID prioritas tinggi dikirim ke ECU mesin, rem, dan setir. ECU tidak bisa membedakan perintah asli dari perintah palsu.",
+          nodes: ["gw", "eng", "brk"],
+          links: [LINK.gwEng, LINK.gwBrk]
+        },
+        {
+          title: "Dampak fisik",
+          text: "Fungsi kendaraan bisa dikendalikan dari jauh: rem, gas, setir, atau mesin dimatikan saat mobil berjalan. Inilah yang didemonstrasikan pada kasus Jeep 2015.",
+          nodes: ["eng", "brk"],
+          links: []
+        }
+      ],
+      mitigations: [
+        "Segmentasi: TCU di VLAN terpisah dari bus kendaraan",
+        "Gateway dengan whitelist ID CAN per ECU",
+        "IDS/IPS mendeteksi pola frame abnormal",
+        "Update OTA bertanda tangan + secure boot",
+        "Tutup port debug dan batasi akses masuk dari internet"
+      ]
+    },
+
+    keyless: {
+      title: "Relay attack pada kunci keyless",
+      summary: "Dua penyerang bekerja berpasangan: satu mendekati kunci, satu mendekati mobil. Sinyal kunci “diperpanjang” tanpa kunci pernah berpindah.",
+      steps: [
+        {
+          title: "Dua posisi, satu tim",
+          text: "Penyerang A berdiri dekat rumah atau jendela korban dengan antena. Penyerang B berdiri di dekat mobil. Kuncinya sendiri tetap di dalam rumah.",
+          nodes: ["fob", "key"],
+          links: [LINK.fobKey]
+        },
+        {
+          title: "Memperpanjang sinyal",
+          text: "Sinyal LF dari mobil diteruskan ke kunci, lalu jawaban UHF dari kunci diteruskan balik ke mobil. Jarak fisik puluhan meter “dipalsukan” menjadi beberapa sentimeter.",
+          nodes: ["fob", "key", "bcm"],
+          links: [LINK.keyBcm]
+        },
+        {
+          title: "Mobil percaya",
+          text: "Karena jawaban kriptografisnya valid, mobil menganggap kunci ada di dekatnya: pintu terbuka dan tombol start aktif.",
+          nodes: ["bcm", "gw"],
+          links: [LINK.bcmGw]
+        },
+        {
+          title: "Mobil dibawa pergi",
+          text: "Mesin dinyalakan dan mobil pergi. Tidak ada alarm, karena dari sudut pandang mobil semuanya tampak sah.",
+          nodes: ["gw", "eng", "brk"],
+          links: [LINK.gwEng, LINK.gwBrk]
+        }
+      ],
+      mitigations: [
+        "Key fob motion-sleep: tidur saat tidak bergerak",
+        "UWB ranging: ukur jarak fisik, bukan hanya kekuatan sinyal",
+        "Verifikasi PIN atau biometrik untuk menyalakan mesin",
+        "Simpan kunci di faraday pouch",
+        "Nonaktifkan keyless entry saat tidak diperlukan"
+      ]
+    },
+
+    obd: {
+      title: "Akses fisik lewat port OBD-II",
+      summary: "Port diagnostik wajib ada di setiap mobil, biasanya di bawah dashboard — dan sering menjadi pintu paling langsung ke CAN bus.",
+      steps: [
+        {
+          title: "Masuk ke kabin",
+          text: "Setelah berhasil membuka mobil, penyerang mencari port OBD-II. Tidak perlu merusak apa pun: portnya memang disediakan untuk publik.",
+          nodes: ["obd"],
+          links: []
+        },
+        {
+          title: "Perangkat disisipkan",
+          text: "Dongle CAN murah atau laptop dengan adapter menempel langsung ke bus. Ini jalur dengan akses paling langsung dan paling sedikit hambatan.",
+          nodes: ["obd", "gw"],
+          links: [LINK.obdGw]
+        },
+        {
+          title: "Frame palsu berprioritas tinggi",
+          text: "Perangkat mengirim frame dengan ID prioritas tinggi. Karena tidak ada autentikasi pengirim, ECU menurut begitu saja.",
+          nodes: ["gw", "eng", "brk"],
+          links: [LINK.gwEng, LINK.gwBrk]
+        },
+        {
+          title: "Kontrol terbatas tapi nyata",
+          text: "Tidak semua fungsi bisa dikendalikan, tetapi semakin banyak ECU yang berbagi bus, semakin luas dampaknya — termasuk rem dan kemudi.",
+          nodes: ["eng", "brk"],
+          links: []
+        }
+      ],
+      mitigations: [
+        "Kunci port OBD dan pantau aksesnya",
+        "Autentikasi diagnostik dengan seed-key yang kuat",
+        "Gateway memblokir perintah tulis saat kendaraan parkir",
+        "Pisahkan bus diagnostik dari bus aktuator",
+        "Monitoring anomali bus secara terus-menerus"
+      ]
+    },
+
+    bt: {
+      title: "Eksploitasi Bluetooth / head unit",
+      summary: "Head unit adalah komputer dengan Bluetooth, Wi-Fi, USB, dan browser. Permukaan serangnya paling luas di dalam mobil.",
+      steps: [
+        {
+          title: "Mencari perangkat",
+          text: "Head unit yang Bluetooth-nya menyala terlihat sebagai perangkat. Nama model dan versi firmware bisa membocorkan platform yang dipakai.",
+          nodes: ["bt", "hu"],
+          links: [LINK.btHu]
+        },
+        {
+          title: "Eksploitasi stack",
+          text: "Celah di stack Bluetooth, layanan bawaan, atau aplikasi pihak ketiga bisa memberi akses ke sistem head unit — kadang tanpa pairing.",
+          nodes: ["hu"],
+          links: [LINK.btHu]
+        },
+        {
+          title: "Pivoting ke gateway",
+          text: "Dari head unit, penyerang bergerak ke gateway — persis seperti jalur jarak jauh. Head unit yang terlalu terhubung menjadi jalan pintas.",
+          nodes: ["hu", "gw"],
+          links: [LINK.huGw]
+        },
+        {
+          title: "Dampak ke kendaraan",
+          text: "Perintah masuk ke bus kendaraan. Semakin lemah pemisahan domain, semakin dekat penyerang ke fungsi keselamatan.",
+          nodes: ["gw", "eng", "brk"],
+          links: [LINK.gwEng, LINK.gwBrk]
+        }
+      ],
+      mitigations: [
+        "Update firmware head unit secara rutin",
+        "Matikan Bluetooth/Wi-Fi saat tidak dipakai",
+        "Pairing dengan konfirmasi di layar",
+        "Sandbox aplikasi pihak ketiga",
+        "Review izin dan tolak aplikasi tidak dikenal"
+      ]
+    }
+  };
+
+  const nodeInfo = {
+    net: {
+      name: "Internet / cloud",
+      avatar: "NET",
+      text: "Jalur serangan jarak jauh. TCU terhubung ke operator seluler; APN atau port yang salah konfigurasi bisa menjadi pintu masuk tanpa kontak fisik.",
+      tags: ["eksternal", "tanpa kontak fisik"]
+    },
+    tcu: {
+      name: "TCU — Telematics Control Unit",
+      avatar: "TCU",
+      text: "Modem dan eSIM yang menghubungkan mobil ke cloud. Karena punya akses ke bus internal, ia sering menjadi target pertama serangan jarak jauh.",
+      tags: ["permukaan serang", "terhubung internet"]
+    },
+    hu: {
+      name: "Head unit / infotainment",
+      avatar: "HEAD",
+      text: "Komputer kabin dengan Bluetooth, Wi-Fi, USB, dan browser. Permukaan serang paling luas; sering menjadi titik awal pivoting.",
+      tags: ["permukaan serang", "permukaan luas"]
+    },
+    gw: {
+      name: "Gateway kendaraan",
+      avatar: "GW",
+      text: "Router-nya mobil. Kalau gateway meneruskan semua frame tanpa firewall dan filter ID, domain infotainment bisa bicara langsung ke ECU keselamatan.",
+      tags: ["chokepoint", "pertahanan kunci"]
+    },
+    bcm: {
+      name: "BCM — Body Control Module",
+      avatar: "BCM",
+      text: "Mengatur kunci, lampu, pintu, dan alarm. Sering menjadi jembatan antara domain kenyamanan dan gateway, sehingga ikut menentukan luas dampak.",
+      tags: ["body domain", "jembatan"]
+    },
+    key: {
+      name: "Receiver keyless (RKE/PKE)",
+      avatar: "RKE",
+      text: "Menerima sinyal dari key fob. Tanpa pengukuran jarak (ranging), receiver hanya memeriksa keabsahan kriptografis — bukan apakah kunci benar-benar dekat.",
+      tags: ["nirkabel", "rentan relay"]
+    },
+    eng: {
+      name: "ECU mesin (ECM)",
+      avatar: "ECM",
+      text: "Mengontrol throttle, injeksi, dan cut-off. Frame palsu di sini berdampak langsung ke tenaga dan kemampuan mobil berjalan.",
+      tags: ["zona kritis", "dampak langsung"]
+    },
+    brk: {
+      name: "ECU rem & setir (EPS)",
+      avatar: "BRK",
+      text: "Zona keselamatan kritis. Akses ke node ini berarti potensi kehilangan kendali — alasan utama segmentasi dan autentikasi frame sangat penting.",
+      tags: ["zona kritis", "keselamatan"]
+    },
+    obd: {
+      name: "Port OBD-II",
+      avatar: "OBD",
+      text: "Port diagnostik wajib, biasanya di bawah dashboard. Akses fisik langsung ke CAN bus; dongle murah pun bisa mengirim frame.",
+      tags: ["akses fisik", "langsung ke bus"]
+    },
+    fob: {
+      name: "Key fob",
+      avatar: "FOB",
+      text: "Mengirim jawaban kriptografis yang valid, tetapi jarak sinyalnya bisa diperpanjang lewat relay. Kuncinya tidak perlu dicuri.",
+      tags: ["nirkabel", "target relay"]
+    },
+    bt: {
+      name: "Penyerang Bluetooth / Wi-Fi",
+      avatar: "BT",
+      text: "Berada dalam jangkauan radio, misalnya di parkiran. Tidak perlu membuka mobil; cukup head unit yang menyala dan rentan.",
+      tags: ["eksternal", "jarak dekat"]
+    }
+  };
+
+  /* ---------------- STATE ---------------- */
+  const state = {
+    scenario: "remote",
+    step: 0,
+    playing: false,
+    timer: null,
+    defense: false
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const svg = $("diagram");
+
+  /* ---------------- RENDER ---------------- */
+  function render() {
+    const sc = scenarios[state.scenario];
+    const step = sc.steps[state.step];
+
+    // reset
+    document.querySelectorAll(".node").forEach((n) => n.classList.remove("active", "pulse"));
+    document.querySelectorAll(".link").forEach((l) => l.classList.remove("lit"));
+    document.querySelectorAll(".node.selected").forEach((n) => n.classList.remove("selected"));
+
+    // cumulative path
+    const links = new Set();
+    const nodes = new Set();
+    for (let i = 0; i <= state.step; i++) {
+      sc.steps[i].links.forEach((l) => links.add(l));
+      sc.steps[i].nodes.forEach((n) => nodes.add(n));
+    }
+    links.forEach((id) => {
+      const el = $(id);
+      if (el) el.classList.add("lit");
+    });
+    nodes.forEach((id) => {
+      const el = document.querySelector('.node[data-id="' + id + '"]');
+      if (el) el.classList.add("active");
+    });
+    step.nodes.forEach((id) => {
+      const el = document.querySelector('.node[data-id="' + id + '"]');
+      if (el) el.classList.add("pulse");
+    });
+
+    // header
+    $("scTitle").textContent = sc.title;
+    $("scSummary").textContent = sc.summary;
+
+    // step card
+    $("stepKicker").textContent = "Langkah " + (state.step + 1) + " dari " + sc.steps.length;
+    $("stepTitle").textContent = step.title;
+    $("stepText").textContent = step.text;
+
+    // progress dots
+    const dots = $("dots");
+    dots.innerHTML = "";
+    sc.steps.forEach((_, i) => {
+      const d = document.createElement("div");
+      d.className = "dot" + (i <= state.step ? " on" : "");
+      dots.appendChild(d);
+    });
+
+    // log
+    const log = $("log");
+    log.innerHTML = "";
+    for (let i = 0; i <= state.step; i++) {
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.innerHTML =
+        '<span class="n">' + String(i + 1).padStart(2, "0") + "</span>" +
+        '<span class="m">' + sc.steps[i].title + "</span>";
+      log.appendChild(line);
+    }
+    log.scrollTop = log.scrollHeight;
+
+    // mitigations
+    $("mitigList").innerHTML = sc.mitigations.map((m) => "<li>" + m + "</li>").join("");
+
+    // buttons
+    $("prevBtn").disabled = state.step === 0;
+    $("nextBtn").disabled = state.step === sc.steps.length - 1;
+    $("playBtn").textContent = state.playing ? "⏸ Jeda" : "▶ Jalankan simulasi";
+  }
+
+  /* ---------------- PLAYBACK ---------------- */
+  function stop() {
+    state.playing = false;
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    $("playBtn").textContent = "▶ Jalankan simulasi";
+  }
+
+  function play() {
+    if (state.playing) {
+      stop();
+      return;
+    }
+    const sc = scenarios[state.scenario];
+    if (state.step >= sc.steps.length - 1) {
+      state.step = 0;
+      render();
+    }
+    state.playing = true;
+    $("playBtn").textContent = "⏸ Jeda";
+    state.timer = setInterval(() => {
+      const max = scenarios[state.scenario].steps.length - 1;
+      if (state.step >= max) {
+        stop();
+        return;
+      }
+      state.step++;
+      render();
+    }, 2000);
+  }
+
+  /* ---------------- EVENTS ---------------- */
+  $("playBtn").addEventListener("click", play);
+
+  $("nextBtn").addEventListener("click", () => {
+    stop();
+    const max = scenarios[state.scenario].steps.length - 1;
+    if (state.step < max) {
+      state.step++;
+      render();
+    }
+  });
+
+  $("prevBtn").addEventListener("click", () => {
+    stop();
+    if (state.step > 0) {
+      state.step--;
+      render();
+    }
+  });
+
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      stop();
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("on"));
+      tab.classList.add("on");
+      state.scenario = tab.dataset.scenario;
+      state.step = 0;
+      render();
+    });
+  });
+
+  function toggleDefense() {
+    state.defense = !state.defense;
+    svg.classList.toggle("defense-on", state.defense);
+    $("diagramWrap").classList.toggle("defense-on", state.defense);
+    const t = $("defenseToggle");
+    t.classList.toggle("on", state.defense);
+    t.setAttribute("aria-checked", String(state.defense));
+  }
+  $("defenseToggle").addEventListener("click", toggleDefense);
+  $("defenseToggle").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggleDefense();
+    }
+  });
+
+  function selectNode(id) {
+    const info = nodeInfo[id];
+    if (!info) return;
+    document.querySelectorAll(".node").forEach((n) => n.classList.remove("selected"));
+    const el = document.querySelector('.node[data-id="' + id + '"]');
+    if (el) el.classList.add("selected");
+
+    $("ndAvatar").textContent = info.avatar;
+    $("ndTitle").textContent = info.name;
+    $("ndText").textContent = info.text;
+    $("ndTags").innerHTML = info.tags
+      .map((t, i) => {
+        const cls = /kritis|relay|langsung|luas|akses fisik|serang/i.test(t)
+          ? "tagx hot"
+          : i === 0
+          ? "tagx"
+          : "tagx";
+        return '<span class="' + cls + '">' + t + "</span>";
+      })
+      .join("");
+  }
+
+  document.querySelectorAll(".node").forEach((n) => {
+    n.addEventListener("click", () => selectNode(n.dataset.id));
+    n.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        selectNode(n.dataset.id);
+      }
+    });
+  });
+
+  /* ---------------- INIT ---------------- */
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bagaimana Mobil Bisa Diretas — Visualisasi 3D</title>
+<style>
+  :root{
+    --bg:#070b16;
+    --panel:#0e1526;
+    --panel2:#111a2d;
+    --line:#1e2b47;
+    --txt:#e9effd;
+    --muted:#93a2c4;
+    --dim:#6b7b9c;
+    --red:#ff4d6a;
+    --amber:#ffc46b;
+    --cyan:#4cc9f0;
+    --green:#2ee6a8;
+    --violet:#a78bfa;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 18% -12%, #14213f 0%, transparent 62%),
+      radial-gradient(900px 480px at 92% 0%, #1a1430 0%, transparent 55%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI", Inter, system-ui, -apple-system, sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1440px;margin:0 auto;padding:28px 22px 48px}
+
+  /* ---------- HERO ---------- */
+  .hero{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:flex-end;margin-bottom:22px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--green);border:1px solid rgba(46,230,168,.35);
+    background:rgba(46,230,168,.07);padding:6px 12px;border-radius:999px;
+    font-weight:700;
+  }
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+  h1{font-size:clamp(26px,3.4vw,42px);line-height:1.12;margin:12px 0 8px;letter-spacing:-.02em}
+  h1 span{background:linear-gradient(94deg,#ff8ea1,#ff4d6a 45%,#ffc46b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:720px;color:var(--muted);font-size:14.5px;margin:0}
+  .sub b{color:#cdd9f2;font-weight:600}
+  .hero-note{
+    max-width:330px;font-size:12.5px;color:var(--muted);
+    border-left:2px solid var(--amber);padding:8px 0 8px 14px;
+    background:linear-gradient(90deg,rgba(255,196,107,.06),transparent);
+    border-radius:0 10px 10px 0;
+  }
+  .hero-note strong{color:var(--amber)}
+
+  /* ---------- LAYOUT ---------- */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 402px;gap:16px;align-items:start}
+  .layout > *{min-width:0}
+  .card{
+    background:linear-gradient(180deg,#101a2e 0%,#0b1221 100%);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.35);
+  }
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .card-head h2{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b9c8e6;font-weight:700}
+  .card-head .hint{font-size:11.5px;color:var(--dim);text-align:right}
+
+  /* ---------- 3D SCENE ---------- */
+  .scene-wrap{
+    position:relative;
+    height:clamp(380px, 56vh, 600px);
+    background:
+      radial-gradient(900px 430px at 50% 8%, rgba(30,60,110,.3), transparent 62%),
+      linear-gradient(180deg, #0a1325 0%, #070d18 100%);
+    border-bottom:1px solid var(--line);
+    overflow:hidden;
+  }
+  #scene3d{display:block;width:100%;height:100%;cursor:grab;touch-action:none;outline:none}
+  #scene3d:active{cursor:grabbing}
+  .leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .leaders line{stroke:rgba(130,160,210,.34);stroke-width:1}
+  .leaders line.active{stroke:rgba(255,77,106,.6)}
+  .labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .nlabel{
+    position:absolute;left:0;top:0;
+    transform:translate(-50%,-100%);
+    pointer-events:auto;cursor:pointer;
+    display:block;
+    background:rgba(8,14,26,.74);
+    border:1px solid rgba(72,102,152,.42);
+    border-radius:7px;padding:2px 7px 3px;
+    font:inherit;font-size:9.5px;line-height:1.2;color:#aabddd;
+    white-space:nowrap;letter-spacing:.01em;
+    backdrop-filter:blur(3px);
+    transition:opacity .18s ease, border-color .18s ease, background .18s ease;
+  }
+  .nlabel b{display:block;font-size:8px;letter-spacing:.1em;font-weight:800;color:#7f95bb}
+  .nlabel[data-type="surface"] b{color:#ffc98e}
+  .nlabel[data-type="gateway"] b{color:#7fe3ff}
+  .nlabel[data-type="external"] b{color:#ff9ab0}
+  .nlabel[data-type="ecu"] b{color:#a9bfe6}
+  .nlabel:hover{border-color:#7f9ac9;color:#e6eeff}
+  .nlabel.active{border-color:rgba(255,77,106,.75);background:rgba(40,10,20,.86);color:#ffe2e7}
+  .nlabel.active b{color:#ff8fa2}
+  .nlabel:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+  .scene-hint{
+    position:absolute;left:14px;bottom:12px;font-size:10.5px;color:#63779a;
+    background:rgba(7,12,22,.62);border:1px solid #1c2b45;
+    padding:4px 9px;border-radius:99px;pointer-events:none;
+  }
+  .defense-chip{
+    position:absolute;top:14px;right:16px;z-index:2;
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:11px;font-weight:600;color:#a9f2d8;
+    background:rgba(5,36,27,.92);
+    border:1px solid rgba(46,230,168,.45);
+    padding:6px 11px;border-radius:99px;
+    opacity:0;transform:translateY(-5px);pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .scene-wrap.defense-on .defense-chip{opacity:1;transform:none}
+  .scene-loading{
+    position:absolute;inset:0;z-index:4;display:grid;place-items:center;align-content:center;
+    background:rgba(7,11,22,.82);color:#93a2c4;font-size:12.5px;text-align:center;padding:24px;
+    transition:opacity .45s ease;
+  }
+  .scene-loading.hide{opacity:0;pointer-events:none}
+  .scene-loading .spin{
+    width:24px;height:24px;border-radius:50%;margin:0 auto 10px;
+    border:2px solid #24344f;border-top-color:var(--cyan);
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* legend */
+  .legend{display:flex;flex-wrap:wrap;gap:12px 20px;padding:10px 18px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .sw{width:22px;height:0;border-top:2px solid var(--red);box-shadow:0 0 8px rgba(255,77,106,.4)}
+  .sw.green{border-top:2px solid var(--green);box-shadow:0 0 8px rgba(46,230,168,.35)}
+  .dotmark{width:9px;height:9px;border-radius:50%;background:#ffb45e;border:1.5px solid #ffd39b}
+  .dotmark.gw{background:#0d2230;border-color:var(--cyan)}
+  .dotmark.ext{background:#2a1020;border-color:#ff6b8b}
+
+  /* ---------- PANEL ---------- */
+  .panel{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+  .scenario-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px 14px 0}
+  .tab{
+    appearance:none;text-align:left;cursor:pointer;
+    background:#0c1424;border:1px solid var(--line);border-radius:12px;
+    color:var(--muted);padding:9px 10px;font:inherit;font-size:12px;line-height:1.3;
+    transition:.18s ease;display:flex;gap:8px;align-items:flex-start;
+  }
+  .tab .ti{font-size:14px;line-height:1}
+  .tab small{display:block;color:var(--dim);font-size:10px;margin-top:1px}
+  .tab:hover{border-color:#31456b;color:#d4def2}
+  .tab.on{background:linear-gradient(180deg,rgba(255,77,106,.14),rgba(255,77,106,.04));border-color:rgba(255,77,106,.55);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,77,106,.15)}
+  .tab.on small{color:#ffaebb}
+
+  .scenario-body{padding:14px 16px 16px}
+  .scenario-body h3{margin:0 0 4px;font-size:15.5px;letter-spacing:-.01em}
+  .scenario-body p.sum{margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+
+  .controls{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+  .btn{
+    appearance:none;cursor:pointer;font:inherit;font-size:12px;font-weight:600;
+    border-radius:10px;border:1px solid var(--line);background:#101a2d;color:#cfdbf1;
+    padding:8px 12px;transition:.15s ease;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{border-color:#3a5079;background:#152039}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{
+    background:linear-gradient(180deg,#ff5d78,#e02f4d);border-color:#ff7d92;color:#fff;
+    box-shadow:0 6px 18px rgba(255,77,106,.25);flex:1;justify-content:center;
+  }
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.icon{width:34px;justify-content:center;padding:8px 0;font-size:15px;line-height:1}
+
+  .dots{display:flex;gap:5px;margin-bottom:12px}
+  .dot{height:4px;flex:1;border-radius:99px;background:#1c2942;transition:.2s}
+  .dot.on{background:linear-gradient(90deg,#ff4d6a,#ffc46b);box-shadow:0 0 8px rgba(255,77,106,.5)}
+
+  .step-card{
+    border:1px solid #24334f;border-radius:13px;padding:12px 13px;
+    background:linear-gradient(180deg,rgba(255,77,106,.07),rgba(255,77,106,.015));
+    margin-bottom:12px;min-height:96px;
+  }
+  .step-kicker{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#ff8fa2;font-weight:800;margin-bottom:5px}
+  .step-card h4{margin:0 0 4px;font-size:13.5px}
+  .step-card p{margin:0;font-size:12.3px;color:#aebbd8}
+
+  .log{
+    background:#080e19;border:1px solid #1a2740;border-radius:11px;
+    padding:9px 10px;font-size:11.3px;max-height:132px;overflow:auto;
+    font-family:"Cascadia Code",Consolas,ui-monospace,monospace;color:#8fa4c9;
+  }
+  .log-line{display:flex;gap:8px;padding:2px 0;animation:fadein .3s ease}
+  .log-line .n{color:#4c5f80;flex:0 0 18px}
+  .log-line .m{color:#c7d5ee}
+  @keyframes fadein{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+
+  .defense-toggle{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-top:14px;padding:10px 12px;border:1px solid #234438;border-radius:12px;
+    background:linear-gradient(180deg,rgba(46,230,168,.07),rgba(46,230,168,.02));
+    cursor:pointer;user-select:none;
+  }
+  .defense-toggle .dt-txt{font-size:12px;color:#b9e9d7;font-weight:600}
+  .defense-toggle .dt-sub{display:block;font-size:10.5px;color:#6f9c8b;font-weight:400}
+  .switch{width:38px;height:21px;border-radius:99px;background:#22304a;border:1px solid #33456a;position:relative;flex:0 0 auto;transition:.2s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#7e8eab;transition:.2s}
+  .defense-toggle.on .switch{background:rgba(46,230,168,.3);border-color:var(--green)}
+  .defense-toggle.on .switch::after{left:19px;background:var(--green);box-shadow:0 0 10px var(--green)}
+
+  .mitig{margin-top:12px;border-top:1px solid var(--line);padding-top:11px}
+  .mitig h5{margin:0 0 7px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--green);font-weight:800}
+  .mitig ul{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+  .mitig li{font-size:11.7px;color:#a9bad7;padding-left:18px;position:relative}
+  .mitig li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:800}
+
+  /* ---------- NODE DETAIL ---------- */
+  .node-detail{display:flex;gap:12px;align-items:flex-start;padding:13px 18px 15px;border-top:1px solid var(--line)}
+  .nd-avatar{
+    flex:0 0 38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:#13203a;border:1px solid #2b3d60;font-size:11px;font-weight:800;color:#9fb4da;letter-spacing:.03em;
+  }
+  .nd-body{min-width:0}
+  .nd-body h4{margin:0 0 2px;font-size:12.8px}
+  .nd-body p{margin:0;font-size:11.7px;color:var(--muted)}
+  .nd-tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .tagx{font-size:9.5px;padding:2px 7px;border-radius:99px;border:1px solid #2d3f61;color:#8fa4c9;letter-spacing:.04em}
+  .tagx.hot{border-color:rgba(255,77,106,.45);color:#ffa3b4;background:rgba(255,77,106,.08)}
+
+  /* ---------- BOTTOM ---------- */
+  .bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+  .mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 18px 18px}
+  .mini{border:1px solid #1f2d47;border-radius:12px;padding:11px 12px;background:#0c1526}
+  .mini .k{font-size:9.5px;letter-spacing:.14em;color:var(--cyan);font-weight:800;text-transform:uppercase;margin-bottom:4px}
+  .mini h5{margin:0 0 3px;font-size:12.4px}
+  .mini p{margin:0;font-size:11.4px;color:var(--muted)}
+
+  .def-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px 18px 18px}
+  .def{
+    border:1px solid #1e3a33;border-radius:12px;padding:11px 12px;
+    background:linear-gradient(180deg,rgba(46,230,168,.05),rgba(46,230,168,.01));
+    position:relative;
+  }
+  .def .num{position:absolute;top:9px;right:11px;font-size:10px;font-weight:800;color:#2f6b57;font-family:monospace}
+  .def h5{margin:0 0 3px;font-size:12.3px;color:#d9f7ec}
+  .def p{margin:0;font-size:11.3px;color:#89a99e}
+
+  footer{margin-top:20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start;
+    font-size:11px;color:#67789a;border-top:1px solid #16213a;padding-top:14px}
+  footer .ref{max-width:760px}
+  footer b{color:#93a7c9}
+  .pill{font-size:10px;border:1px solid #2a3a5c;padding:3px 8px;border-radius:99px;color:#8fa4c9;white-space:nowrap}
+
+  @media (max-width:1120px){
+    .layout{grid-template-columns:1fr}
+    .panel{position:static}
+    .bottom{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{padding:18px 12px 34px}
+    .mini-grid{grid-template-columns:1fr}
+    .def-grid{grid-template-columns:1fr}
+    .hero-note{max-width:none}
+    .node-detail{flex-direction:column}
+    .scene-wrap{height:370px}
+    .nlabel{font-size:8.5px;padding:1px 5px 2px}
+    .nlabel b{font-size:7.5px}
+    .scene-hint{font-size:9.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <div class="badge"><span class="dot"></span> Materi edukasi &amp; pertahanan</div>
+      <h1>Bagaimana sebuah <span>mobil bisa diretas</span>?</h1>
+      <p class="sub">
+        Mobil modern adalah jaringan komputer di atas roda: puluhan ECU saling bicara lewat
+        <b>CAN bus</b>, dan beberapa di antaranya terhubung ke <b>internet, Bluetooth, dan kunci nirkabel</b>.
+        Peta 3D di bawah menunjukkan titik masuk, jalur pivoting, dan titik-titik yang bisa menahannya.
+      </p>
+    </div>
+    <div class="hero-note">
+      <strong>Konteks nyata:</strong> dua peneliti keamanan, Charlie Miller &amp; Chris Valasek, membuktikan pada 2015
+      bahwa Jeep Cherokee bisa dikendalikan dari jarak jauh — lalu mempublikasikan temuannya agar bisa diperbaiki.
+      Halaman ini menjelaskan <em>mekanismenya secara konseptual</em>, tanpa kode eksploit.
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <div class="layout">
+
+    <!-- LEFT: 3D SCENE -->
+    <section class="card">
+      <div class="card-head">
+        <h2>Peta serangan &amp; arsitektur jaringan mobil</h2>
+        <span class="hint">Klik komponen · drag untuk memutar</span>
+      </div>
+
+      <div class="scene-wrap" id="sceneWrap">
+        <div class="defense-chip">🛡 Mode pertahanan · frame difilter di gateway</div>
+        <canvas id="scene3d" aria-label="Visualisasi 3D arsitektur jaringan mobil dan jalur serangan"></canvas>
+        <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+        <div class="labels" id="labels"></div>
+        <div class="scene-hint">Drag memutar · scroll zoom</div>
+        <div class="scene-loading" id="sceneLoading">
+          <div class="spin"></div>
+          Memuat scene 3D…
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="dotmark"></i> Komponen internal</span>
+        <span><i class="dotmark gw"></i> Gateway</span>
+        <span><i class="dotmark ext"></i> Titik akses eksternal</span>
+        <span><i class="sw"></i> Jalur serangan aktif</span>
+        <span><i class="sw green"></i> Titik pertahanan</span>
+      </div>
+
+      <div class="node-detail" id="nodeDetail">
+        <div class="nd-avatar" id="ndAvatar">?</div>
+        <div class="nd-body">
+          <h4 id="ndTitle">Inspeksi komponen</h4>
+          <p id="ndText">Klik salah satu komponen pada scene 3D untuk melihat perannya, tingkat paparannya, dan mengapa ia menarik bagi penyerang.</p>
+          <div class="nd-tags" id="ndTags"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROL PANEL -->
+    <aside class="panel">
+      <div class="card">
+        <div class="card-head" style="padding-bottom:0;border-bottom:none">
+          <h2>Skenario serangan</h2>
+        </div>
+
+        <div class="scenario-tabs" id="tabs">
+          <button class="tab on" data-scenario="remote">
+            <span class="ti">📡</span>
+            <span>Jarak jauh<small>lewat internet / seluler</small></span>
+          </button>
+          <button class="tab" data-scenario="keyless">
+            <span class="ti">🔑</span>
+            <span>Relay keyless<small>dua penyerang</small></span>
+          </button>
+          <button class="tab" data-scenario="obd">
+            <span class="ti">🔌</span>
+            <span>Colokan OBD-II<small>akses fisik</small></span>
+          </button>
+          <button class="tab" data-scenario="bt">
+            <span class="ti">📶</span>
+            <span>Bluetooth<small>head unit</small></span>
+          </button>
+        </div>
+
+        <div class="scenario-body">
+          <h3 id="scTitle">—</h3>
+          <p class="sum" id="scSummary">—</p>
+
+          <div class="controls">
+            <button class="btn icon" id="prevBtn" aria-label="Langkah sebelumnya">‹</button>
+            <button class="btn primary" id="playBtn">▶ Jalankan simulasi</button>
+            <button class="btn icon" id="nextBtn" aria-label="Langkah berikutnya">›</button>
+          </div>
+          <div class="dots" id="dots"></div>
+
+          <div class="step-card">
+            <div class="step-kicker" id="stepKicker">Langkah 1</div>
+            <h4 id="stepTitle">—</h4>
+            <p id="stepText">—</p>
+          </div>
+
+          <div class="log" id="log" aria-live="polite"></div>
+
+          <div class="defense-toggle" id="defenseToggle" role="switch" aria-checked="false" tabindex="0">
+            <div>
+              <div class="dt-txt">Mode pertahanan</div>
+              <span class="dt-sub">Tampilkan titik yang memblokir serangan</span>
+            </div>
+            <div class="switch" aria-hidden="true"></div>
+          </div>
+
+          <div class="mitig">
+            <h5>Yang menahannya</h5>
+            <ul id="mitigList"></ul>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom">
+    <section class="card">
+      <div class="card-head">
+        <h2>Kenapa CAN bus mudah disalahgunakan?</h2>
+      </div>
+      <div class="mini-grid">
+        <div class="mini">
+          <div class="k">01 · Broadcast</div>
+          <h5>Satu bus, banyak pembicara</h5>
+          <p>Semua ECU berbagi kabel yang sama. Frame disiarkan, tidak dialamatkan ke satu penerima.</p>
+        </div>
+        <div class="mini">
+          <div class="k">02 · Tanpa autentikasi</div>
+          <h5>Desain lama, isolasi fisik</h5>
+          <p>Tidak ada tanda tangan pengirim. Siapa pun yang menempel di bus bisa mengirim ID apa pun.</p>
+        </div>
+        <div class="mini">
+          <div class="k">03 · Arbitrase</div>
+          <h5>Prioritas ditentukan ID</h5>
+          <p>ID rendah menang saat bentrok. Frame “palsu” berprioritas tinggi bisa mendahului perintah asli.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Pertahanan berlapis</h2>
+      </div>
+      <div class="def-grid">
+        <div class="def"><span class="num">01</span><h5>Segmentasi &amp; gateway</h5><p>Infotainment, telematika, dan domain keselamatan dipisah. Gateway hanya meneruskan ID yang diizinkan.</p></div>
+        <div class="def"><span class="num">02</span><h5>Autentikasi pesan</h5><p>MAC/signature pada frame kritis (mis. SecOC) membuat frame palsu ditolak ECU penerima.</p></div>
+        <div class="def"><span class="num">03</span><h5>Deteksi anomali</h5><p>IDS memantau frekuensi dan kombinasi ID. Pola “mustahil” memicu alarm dan pembatasan.</p></div>
+        <div class="def"><span class="num">04</span><h5>Secure boot &amp; OTA</h5><p>Hanya firmware bertanda tangan yang berjalan, dan patch bisa dikirim tanpa ke bengkel.</p></div>
+        <div class="def"><span class="num">05</span><h5>Least privilege</h5><p>ECU hanya menerima perintah dari sumber berhak. Port debug dan fungsi diagnostik dimatikan di produksi.</p></div>
+        <div class="def"><span class="num">06</span><h5>Proses &amp; regulasi</h5><p>Threat modeling, ISO/SAE 21434, UN R155/R156, dan penetration test sebelum kendaraan dijual.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div class="ref">
+      <b>Catatan etika:</b> halaman ini menjelaskan mekanisme secara konseptual untuk tujuan belajar dan membangun pertahanan —
+      tidak memuat kode, payload, atau instruksi eksploitasi.
+      Referensi publik: Miller &amp; Valasek, <em>Remote Exploitation of an Unaltered Passenger Vehicle</em> (2015);
+      riset relay attack pada Passive Keyless Entry; ISO/SAE 21434; UN R155/R156.
+    </div>
+    <span class="pill">Defensive security · edukasi · 3D</span>
+  </footer>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  window.__sceneReady = false;
+  setTimeout(function () {
+    if (!window.__sceneReady) {
+      var el = document.getElementById("sceneLoading");
+      if (el) el.innerHTML = "Scene 3D butuh koneksi internet (three.js dari CDN).<br>Sambungkan internet lalu muat ulang halaman.";
+    }
+  }, 9000);
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+const $ = (id) => document.getElementById(id);
+const wrap = $("sceneWrap");
+const canvas = $("scene3d");
+
+/* =========================================================
+   DATA SKENARIO
+   ========================================================= */
+const LINK = {
+  netTcu: "ln-net-tcu",
+  btHu: "ln-bt-hu",
+  fobKey: "ln-fob-key",
+  keyBcm: "ln-key-bcm",
+  tcuHu: "ln-tcu-hu",
+  huGw: "ln-hu-gw",
+  bcmGw: "ln-bcm-gw",
+  gwEng: "ln-gw-eng",
+  gwBrk: "ln-gw-brk",
+  obdGw: "ln-obd-gw"
+};
+
+const scenarios = {
+  remote: {
+    title: "Serangan jarak jauh lewat seluler",
+    summary: "Penyerang tidak perlu menyentuh mobil. Pintu masuknya adalah unit telematika (TCU) yang terhubung ke internet.",
+    steps: [
+      { title: "Pemetaan target", text: "Penyerang memindai alamat IP atau APN publik dan mencari unit telematika yang merespons. Tidak ada kontak fisik sama sekali.", nodes: ["net", "tcu"], links: [LINK.netTcu] },
+      { title: "Masuk ke ECU terdepan", text: "Layanan di TCU atau head unit punya celah — firmware lama, port debug terbuka, atau API tanpa otentikasi. Penyerang mendapat eksekusi kode di dalam mobil.", nodes: ["tcu", "hu"], links: [LINK.tcuHu] },
+      { title: "Pivoting ke CAN bus", text: "Dari ECU infotainment, penyerang bergerak menuju gateway. Kalau gateway meneruskan frame tanpa filter, batas zona keamanan ikut tembus.", nodes: ["hu", "gw"], links: [LINK.huGw] },
+      { title: "Injeksi frame CAN", text: "Frame dengan ID prioritas tinggi dikirim ke ECU mesin, rem, dan setir. ECU tidak bisa membedakan perintah asli dari perintah palsu.", nodes: ["gw", "eng", "brk"], links: [LINK.gwEng, LINK.gwBrk] },
+      { title: "Dampak fisik", text: "Fungsi kendaraan bisa dikendalikan dari jauh: rem, gas, setir, atau mesin dimatikan saat mobil berjalan. Inilah yang didemonstrasikan pada kasus Jeep 2015.", nodes: ["eng", "brk"], links: [] }
+    ],
+    mitigations: [
+      "Segmentasi: TCU di VLAN terpisah dari bus kendaraan",
+      "Gateway dengan whitelist ID CAN per ECU",
+      "IDS/IPS mendeteksi pola frame abnormal",
+      "Update OTA bertanda tangan + secure boot",
+      "Tutup port debug dan batasi akses masuk dari internet"
+    ]
+  },
+  keyless: {
+    title: "Relay attack pada kunci keyless",
+    summary: "Dua penyerang bekerja berpasangan: satu mendekati kunci, satu mendekati mobil. Sinyal kunci “diperpanjang” tanpa kunci pernah berpindah.",
+    steps: [
+      { title: "Dua posisi, satu tim", text: "Penyerang A berdiri dekat rumah atau jendela korban dengan antena. Penyerang B berdiri di dekat mobil. Kuncinya sendiri tetap di dalam rumah.", nodes: ["fob", "key"], links: [LINK.fobKey] },
+      { title: "Memperpanjang sinyal", text: "Sinyal LF dari mobil diteruskan ke kunci, lalu jawaban UHF dari kunci diteruskan balik ke mobil. Jarak fisik puluhan meter “dipalsukan” menjadi beberapa sentimeter.", nodes: ["fob", "key", "bcm"], links: [LINK.keyBcm] },
+      { title: "Mobil percaya", text: "Karena jawaban kriptografisnya valid, mobil menganggap kunci ada di dekatnya: pintu terbuka dan tombol start aktif.", nodes: ["bcm", "gw"], links: [LINK.bcmGw] },
+      { title: "Mobil dibawa pergi", text: "Mesin dinyalakan dan mobil pergi. Tidak ada alarm, karena dari sudut pandang mobil semuanya tampak sah.", nodes: ["gw", "eng", "brk"], links: [LINK.gwEng, LINK.gwBrk] }
+    ],
+    mitigations: [
+      "Key fob motion-sleep: tidur saat tidak bergerak",
+      "UWB ranging: ukur jarak fisik, bukan hanya kekuatan sinyal",
+      "Verifikasi PIN atau biometrik untuk menyalakan mesin",
+      "Simpan kunci di faraday pouch",
+      "Nonaktifkan keyless entry saat tidak diperlukan"
+    ]
+  },
+  obd: {
+    title: "Akses fisik lewat port OBD-II",
+    summary: "Port diagnostik wajib ada di setiap mobil, biasanya di bawah dashboard — dan sering menjadi pintu paling langsung ke CAN bus.",
+    steps: [
+      { title: "Masuk ke kabin", text: "Setelah berhasil membuka mobil, penyerang mencari port OBD-II. Tidak perlu merusak apa pun: portnya memang disediakan untuk publik.", nodes: ["obd"], links: [] },
+      { title: "Perangkat disisipkan", text: "Dongle CAN murah atau laptop dengan adapter menempel langsung ke bus. Ini jalur dengan akses paling langsung dan paling sedikit hambatan.", nodes: ["obd", "gw"], links: [LINK.obdGw] },
+      { title: "Frame palsu berprioritas tinggi", text: "Perangkat mengirim frame dengan ID prioritas tinggi. Karena tidak ada autentikasi pengirim, ECU menurut begitu saja.", nodes: ["gw", "eng", "brk"], links: [LINK.gwEng, LINK.gwBrk] },
+      { title: "Kontrol terbatas tapi nyata", text: "Tidak semua fungsi bisa dikendalikan, tetapi semakin banyak ECU yang berbagi bus, semakin luas dampaknya — termasuk rem dan kemudi.", nodes: ["eng", "brk"], links: [] }
+    ],
+    mitigations: [
+      "Kunci port OBD dan pantau aksesnya",
+      "Autentikasi diagnostik dengan seed-key yang kuat",
+      "Gateway memblokir perintah tulis saat kendaraan parkir",
+      "Pisahkan bus diagnostik dari bus aktuator",
+      "Monitoring anomali bus secara terus-menerus"
+    ]
+  },
+  bt: {
+    title: "Eksploitasi Bluetooth / head unit",
+    summary: "Head unit adalah komputer dengan Bluetooth, Wi-Fi, USB, dan browser. Permukaan serangnya paling luas di dalam mobil.",
+    steps: [
+      { title: "Mencari perangkat", text: "Head unit yang Bluetooth-nya menyala terlihat sebagai perangkat. Nama model dan versi firmware bisa membocorkan platform yang dipakai.", nodes: ["bt", "hu"], links: [LINK.btHu] },
+      { title: "Eksploitasi stack", text: "Celah di stack Bluetooth, layanan bawaan, atau aplikasi pihak ketiga bisa memberi akses ke sistem head unit — kadang tanpa pairing.", nodes: ["hu"], links: [LINK.btHu] },
+      { title: "Pivoting ke gateway", text: "Dari head unit, penyerang bergerak ke gateway — persis seperti jalur jarak jauh. Head unit yang terlalu terhubung menjadi jalan pintas.", nodes: ["hu", "gw"], links: [LINK.huGw] },
+      { title: "Dampak ke kendaraan", text: "Perintah masuk ke bus kendaraan. Semakin lemah pemisahan domain, semakin dekat penyerang ke fungsi keselamatan.", nodes: ["gw", "eng", "brk"], links: [LINK.gwEng, LINK.gwBrk] }
+    ],
+    mitigations: [
+      "Update firmware head unit secara rutin",
+      "Matikan Bluetooth/Wi-Fi saat tidak dipakai",
+      "Pairing dengan konfirmasi di layar",
+      "Sandbox aplikasi pihak ketiga",
+      "Review izin dan tolak aplikasi tidak dikenal"
+    ]
+  }
+};
+
+const nodeInfo = {
+  net: { name: "Internet / cloud", avatar: "NET", text: "Jalur serangan jarak jauh. TCU terhubung ke operator seluler; APN atau port yang salah konfigurasi bisa menjadi pintu masuk tanpa kontak fisik.", tags: ["eksternal", "tanpa kontak fisik"] },
+  tcu: { name: "TCU — Telematics Control Unit", avatar: "TCU", text: "Modem dan eSIM yang menghubungkan mobil ke cloud. Karena punya akses ke bus internal, ia sering menjadi target pertama serangan jarak jauh.", tags: ["permukaan serang", "terhubung internet"] },
+  hu: { name: "Head unit / infotainment", avatar: "HEAD", text: "Komputer kabin dengan Bluetooth, Wi-Fi, USB, dan browser. Permukaan serang paling luas; sering menjadi titik awal pivoting.", tags: ["permukaan serang", "permukaan luas"] },
+  gw: { name: "Gateway kendaraan", avatar: "GW", text: "Router-nya mobil. Kalau gateway meneruskan semua frame tanpa firewall dan filter ID, domain infotainment bisa bicara langsung ke ECU keselamatan.", tags: ["chokepoint", "pertahanan kunci"] },
+  bcm: { name: "BCM — Body Control Module", avatar: "BCM", text: "Mengatur kunci, lampu, pintu, dan alarm. Sering menjadi jembatan antara domain kenyamanan dan gateway, sehingga ikut menentukan luas dampak.", tags: ["body domain", "jembatan"] },
+  key: { name: "Receiver keyless (RKE/PKE)", avatar: "RKE", text: "Menerima sinyal dari key fob. Tanpa pengukuran jarak (ranging), receiver hanya memeriksa keabsahan kriptografis — bukan apakah kunci benar-benar dekat.", tags: ["nirkabel", "rentan relay"] },
+  eng: { name: "ECU mesin (ECM)", avatar: "ECM", text: "Mengontrol throttle, injeksi, dan cut-off. Frame palsu di sini berdampak langsung ke tenaga dan kemampuan mobil berjalan.", tags: ["zona kritis", "dampak langsung"] },
+  brk: { name: "ECU rem & setir (EPS)", avatar: "BRK", text: "Zona keselamatan kritis. Akses ke node ini berarti potensi kehilangan kendali — alasan utama segmentasi dan autentikasi frame sangat penting.", tags: ["zona kritis", "keselamatan"] },
+  obd: { name: "Port OBD-II", avatar: "OBD", text: "Port diagnostik wajib, biasanya di bawah dashboard. Akses fisik langsung ke CAN bus; dongle murah pun bisa mengirim frame.", tags: ["akses fisik", "langsung ke bus"] },
+  fob: { name: "Key fob", avatar: "FOB", text: "Mengirim jawaban kriptografis yang valid, tetapi jarak sinyalnya bisa diperpanjang lewat relay. Kuncinya tidak perlu dicuri.", tags: ["nirkabel", "target relay"] },
+  bt: { name: "Penyerang Bluetooth / Wi-Fi", avatar: "BT", text: "Berada dalam jangkauan radio, misalnya di parkiran. Tidak perlu membuka mobil; cukup head unit yang menyala dan rentan.", tags: ["eksternal", "jarak dekat"] }
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  scenario: "remote",
+  step: 0,
+  playing: false,
+  timer: null,
+  defense: false,
+  selected: null,
+  camFocus: false,
+  savedCam: null
+};
+
+/* =========================================================
+   3D — DEFINISI NODE & LINK
+   ========================================================= */
+const TYPE_COLOR = {
+  external: 0xff6b8b,
+  surface: 0xffb45e,
+  gateway: 0x4cc9f0,
+  ecu: 0x8fa8d4
+};
+
+const NODES = [
+  { id: "net", code: "NET", label: "Internet", type: "external", pos: [-4.0, 3.5, -0.6], r: 0.3 },
+  { id: "fob", code: "FOB", label: "Kunci", type: "external", pos: [-4.0, 1.1, 2.3], r: 0.28 },
+  { id: "bt", code: "BT", label: "Radio dekat", type: "external", pos: [3.6, 2.9, 1.7], r: 0.3 },
+  { id: "tcu", code: "TCU", label: "Telematika", type: "surface", pos: [0.75, 0.95, -0.45], r: 0.27 },
+  { id: "hu", code: "HEAD", label: "Head unit", type: "surface", pos: [0.55, 1.28, 0.0], r: 0.27 },
+  { id: "gw", code: "GATE", label: "Gateway", type: "gateway", pos: [0.15, 1.05, 0.15], r: 0.29 },
+  { id: "bcm", code: "BCM", label: "Body control", type: "surface", pos: [-0.15, 0.95, 0.5], r: 0.27 },
+  { id: "key", code: "RKE", label: "Keyless rx", type: "surface", pos: [0.35, 1.5, -0.25], r: 0.25 },
+  { id: "eng", code: "ECM", label: "ECU mesin", type: "ecu", pos: [2.05, 1.12, 0.1], r: 0.27 },
+  { id: "brk", code: "BRK", label: "Rem & setir", type: "ecu", pos: [1.45, 0.92, 0.62], r: 0.27 },
+  { id: "obd", code: "OBD", label: "Port OBD-II", type: "ecu", pos: [1.15, 0.72, 0.62], r: 0.25 }
+];
+const nodeById = Object.fromEntries(NODES.map((n) => [n.id, n]));
+
+const LINK_DEFS = [
+  { id: LINK.netTcu, a: "net", b: "tcu" },
+  { id: LINK.btHu, a: "bt", b: "hu" },
+  {
+    id: LINK.fobKey, a: "fob", b: "key",
+    points: [[-4.0, 1.1, 2.3], [-4.9, 2.2, 1.1], [-4.2, 3.3, -0.1], [-1.8, 3.2, -0.2], [-0.2, 2.1, -0.25], [0.35, 1.5, -0.25]]
+  },
+  { id: LINK.keyBcm, a: "key", b: "bcm" },
+  { id: LINK.tcuHu, a: "tcu", b: "hu" },
+  { id: LINK.huGw, a: "hu", b: "gw" },
+  { id: LINK.bcmGw, a: "bcm", b: "gw" },
+  { id: LINK.gwEng, a: "gw", b: "eng" },
+  { id: LINK.gwBrk, a: "gw", b: "brk" },
+  { id: LINK.obdGw, a: "obd", b: "gw" }
+];
+
+/* =========================================================
+   3D — SETUP
+   ========================================================= */
+let renderer, scene, camera, controls, clock;
+let barrier = null;
+const nodeList = [];
+const linkList = [];
+const pickables = [];
+const size = { w: 1, h: 1 };
+const SNAP = new URLSearchParams(location.search).has("snap");
+
+function fail(msg) {
+  const el = $("sceneLoading");
+  if (el) {
+    el.classList.remove("hide");
+    el.innerHTML = msg;
+  }
+}
+
+/* Bentuk tiap komponen menyesuaikan fungsinya (kunci, router, cakram rem, dll). */
+function nodeShape(def, mat, dark) {
+  const g = new THREE.Group();
+  const add = (geo, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, m = mat) => {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz);
+    g.add(mesh);
+    return mesh;
+  };
+
+  switch (def.id) {
+    case "fob": { /* kunci fisik: gagang cincin + bilah + gigi */
+      add(new THREE.TorusGeometry(0.11, 0.032, 10, 26), 0, 0.17, 0);
+      add(new THREE.BoxGeometry(0.055, 0.28, 0.032), 0, -0.02, 0);
+      add(new THREE.BoxGeometry(0.05, 0.035, 0.032), 0.052, -0.11, 0);
+      add(new THREE.BoxGeometry(0.045, 0.03, 0.032), 0.05, -0.17, 0);
+      g.scale.setScalar(1.15);
+      break;
+    }
+    case "bt": { /* gelombang radio */
+      add(new THREE.SphereGeometry(0.035, 10, 8), 0, -0.2, 0, 0, 0, 0, dark);
+      const arc = Math.PI * 0.95;
+      [0.1, 0.18, 0.26].forEach((r) => {
+        add(new THREE.TorusGeometry(r, 0.018, 8, 24, arc), 0, -0.2, 0, 0, 0, Math.PI * 1.5 - arc / 2);
+      });
+      break;
+    }
+    case "net": { /* globe internet */
+      add(new THREE.IcosahedronGeometry(0.17, 1));
+      add(new THREE.TorusGeometry(0.2, 0.012, 8, 40), 0, 0, 0, Math.PI / 2, 0, 0);
+      add(new THREE.TorusGeometry(0.2, 0.012, 8, 40), 0, 0, 0, 0, Math.PI / 2, 0);
+      add(new THREE.TorusGeometry(0.2, 0.012, 8, 40), 0, 0, 0, 0, 0, 0);
+      break;
+    }
+    case "tcu": { /* modem telematika + antena */
+      add(new THREE.BoxGeometry(0.34, 0.14, 0.22), 0, -0.06, 0);
+      add(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6), 0.12, 0.1, 0);
+      add(new THREE.SphereGeometry(0.03, 8, 6), 0.12, 0.24, 0);
+      add(new THREE.BoxGeometry(0.07, 0.03, 0.05), -0.1, -0.15, 0.06, 0, 0, 0, dark);
+      break;
+    }
+    case "hu": { /* head unit: layar + bezel */
+      add(new THREE.BoxGeometry(0.46, 0.3, 0.06), 0, 0, 0);
+      add(new THREE.BoxGeometry(0.38, 0.21, 0.03), 0, 0.01, 0.045, 0, 0, 0, dark);
+      add(new THREE.CylinderGeometry(0.011, 0.011, 0.1, 6), 0.17, -0.19, 0);
+      break;
+    }
+    case "gw": { /* gateway = router: kotak + port + 2 antena */
+      add(new THREE.BoxGeometry(0.34, 0.18, 0.26), 0, -0.04, 0);
+      for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.05, 0.05, 0.02), -0.11 + k * 0.072, -0.03, 0.135, 0, 0, 0, dark);
+      add(new THREE.CylinderGeometry(0.011, 0.011, 0.2, 6), -0.1, 0.15, -0.02, 0, 0, 0.35);
+      add(new THREE.CylinderGeometry(0.011, 0.011, 0.2, 6), 0.1, 0.15, -0.02, 0, 0, -0.35);
+      break;
+    }
+    case "bcm": { /* modul PCB: papan + chip + pin */
+      add(new THREE.BoxGeometry(0.4, 0.035, 0.28), 0, -0.02, 0);
+      add(new THREE.BoxGeometry(0.17, 0.055, 0.17), 0, 0.03, 0);
+      for (let k = 0; k < 6; k++) {
+        add(new THREE.BoxGeometry(0.022, 0.03, 0.045), -0.16 + k * 0.064, 0, 0.16, 0, 0, 0, dark);
+        add(new THREE.BoxGeometry(0.022, 0.03, 0.045), -0.16 + k * 0.064, 0, -0.16, 0, 0, 0, dark);
+      }
+      break;
+    }
+    case "key": { /* receiver keyless: kotak + antena + gelombang */
+      add(new THREE.BoxGeometry(0.24, 0.16, 0.16), 0, -0.06, 0);
+      add(new THREE.CylinderGeometry(0.01, 0.01, 0.17, 6), 0, 0.1, 0);
+      add(new THREE.TorusGeometry(0.09, 0.014, 6, 18, Math.PI * 1.15), 0, 0.18, 0, 0, 0, -0.1);
+      break;
+    }
+    case "eng": { /* blok mesin: silinder + kepala silinder */
+      add(new THREE.BoxGeometry(0.34, 0.24, 0.3), 0, -0.04, 0);
+      for (let k = 0; k < 4; k++) add(new THREE.CylinderGeometry(0.055, 0.055, 0.1, 10), -0.115 + k * 0.077, 0.12, 0);
+      add(new THREE.BoxGeometry(0.1, 0.07, 0.34), 0.2, -0.03, 0);
+      break;
+    }
+    case "brk": { /* cakram rem + kaliper */
+      add(new THREE.CylinderGeometry(0.2, 0.2, 0.045, 28), 0, 0, 0, Math.PI / 2, 0, 0);
+      add(new THREE.CylinderGeometry(0.065, 0.065, 0.07, 16), 0, 0, 0, Math.PI / 2, 0, 0, dark);
+      add(new THREE.BoxGeometry(0.08, 0.17, 0.11), 0.19, 0, 0);
+      break;
+    }
+    case "obd": { /* konektor OBD-II trapesium + pin */
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.19, -0.1);
+      sh.lineTo(0.19, -0.1);
+      sh.lineTo(0.15, 0.1);
+      sh.lineTo(-0.15, 0.1);
+      sh.closePath();
+      add(new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: false }), 0, 0, -0.07);
+      for (let k = 0; k < 5; k++) {
+        add(new THREE.BoxGeometry(0.025, 0.024, 0.02), -0.11 + k * 0.055, 0.025, 0.072, 0, 0, 0, dark);
+        add(new THREE.BoxGeometry(0.025, 0.024, 0.02), -0.11 + k * 0.055, -0.03, 0.072, 0, 0, 0, dark);
+      }
+      break;
+    }
+    default:
+      add(new THREE.SphereGeometry(0.18, 16, 12));
+  }
+  g.scale.multiplyScalar(def.type === "external" ? 1.5 : 1.2);
+  return g;
+}
+
+function init3D() {
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: SNAP });
+  } catch (err) {
+    fail("Browser ini tidak mendukung WebGL, jadi scene 3D tidak bisa dimuat.");
+    return false;
+  }
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearAlpha(0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  scene = new THREE.Scene();
+  clock = new THREE.Clock();
+
+  camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
+  camera.position.set(8.0, 6.2, 9.9);
+
+  controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 1.55, 0);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.07;
+  controls.enablePan = false;
+  controls.minDistance = 7.2;
+  controls.maxDistance = 22;
+  controls.minPolarAngle = 0.28;
+  controls.maxPolarAngle = 1.46;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 0.55;
+  controls.addEventListener("start", () => {
+    controls.autoRotate = false;
+    if (state.playing) state.camFocus = false;
+  });
+
+  scene.add(new THREE.HemisphereLight(0x9fd8ff, 0x120b22, 1.0));
+
+  const sun = new THREE.DirectionalLight(0xd6e9ff, 2.0);
+  sun.position.set(6, 11, 7);
+  scene.add(sun);
+
+  const rim = new THREE.PointLight(0xff4d6a, 34, 26);
+  rim.position.set(-6, 3.2, 4.5);
+  scene.add(rim);
+
+  const cool = new THREE.PointLight(0x4cc9f0, 30, 26);
+  cool.position.set(5.5, 2.4, -6);
+  scene.add(cool);
+
+  const under = new THREE.PointLight(0x2f9fc8, 14, 9);
+  under.position.set(0, 0.25, 0);
+  scene.add(under);
+
+  /* lantai */
+  const grid = new THREE.GridHelper(34, 34, 0x23395f, 0x13223c);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.52;
+  scene.add(grid);
+
+  const discs = new THREE.Group();
+  [[4.7, 0.22], [5.4, 0.1]].forEach(([rad, op]) => {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(rad, 0.012, 4, 120),
+      new THREE.MeshBasicMaterial({ color: 0x2f9fc8, transparent: true, opacity: op, depthWrite: false })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.02;
+    discs.add(ring);
+  });
+  scene.add(discs);
+
+  buildCar();
+
+  /* ---- nodes ---- */
+  const sphereGeo = new THREE.SphereGeometry(1, 20, 16);
+  const shieldGeo = new THREE.IcosahedronGeometry(1, 1);
+
+  const labelsRoot = $("labels");
+  const leadersRoot = $("leaders");
+
+  NODES.forEach((def, i) => {
+    const color = TYPE_COLOR[def.type];
+    const group = new THREE.Group();
+    group.position.fromArray(def.pos);
+
+    const coreMat = new THREE.MeshStandardMaterial({
+      color, emissive: color, emissiveIntensity: 0.14, metalness: 0.55, roughness: 0.42, transparent: true
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x0b1424, metalness: 0.6, roughness: 0.55, transparent: true });
+    const shape = nodeShape(def, coreMat, darkMat);
+    group.add(shape);
+
+    const picker = new THREE.Mesh(sphereGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+    picker.scale.setScalar(def.r);
+    picker.userData.nodeId = def.id;
+    group.add(picker);
+    pickables.push(picker);
+
+    const shield = new THREE.Mesh(
+      shieldGeo,
+      new THREE.MeshBasicMaterial({ color: 0x2ee6a8, wireframe: true, transparent: true, opacity: 0.5, depthWrite: false })
+    );
+    shield.scale.setScalar(0.9);
+    shield.visible = false;
+    group.add(shield);
+
+    scene.add(group);
+
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "nlabel";
+    el.dataset.id = def.id;
+    el.dataset.type = def.type;
+    el.innerHTML = "<b>" + def.code + "</b><span>" + def.label + "</span>";
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectNode(def.id);
+    });
+    labelsRoot.appendChild(el);
+
+    const leader = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    leadersRoot.appendChild(leader);
+
+    nodeList.push({
+      id: def.id, def, group, shape, mat: coreMat, darkMat, shield, label: el, leader,
+      active: false, pulse: false, phase: i,
+      side: def.type === "external" ? "above" : (def.pos[0] >= 0.4 ? "right" : "left")
+    });
+  });
+
+  /* ---- links ---- */
+  const baseMat = new THREE.MeshBasicMaterial({ color: 0x2f4c76, transparent: true, opacity: 0.2, depthWrite: false });
+  const liveMat = new THREE.MeshBasicMaterial({ color: 0xff4d6a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+  const packetMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, blending: THREE.AdditiveBlending, transparent: true, opacity: 0.95 });
+
+  LINK_DEFS.forEach((def, i) => {
+    const A = new THREE.Vector3().fromArray(nodeById[def.a].pos);
+    const B = new THREE.Vector3().fromArray(nodeById[def.b].pos);
+    let curve;
+    if (def.points) {
+      curve = new THREE.CatmullRomCurve3(def.points.map((p) => new THREE.Vector3().fromArray(p)), false, "catmullrom", 0.5);
+    } else {
+      const dist = A.distanceTo(B);
+      const C = new THREE.Vector3(
+        (A.x + B.x) / 2,
+        Math.max(A.y, B.y) + 0.45 + dist * 0.12,
+        (A.z + B.z) / 2
+      );
+      curve = new THREE.QuadraticBezierCurve3(A, C, B);
+    }
+
+    const base = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.018, 6, false), baseMat);
+    base.renderOrder = 1;
+    scene.add(base);
+
+    const live = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, 0.03, 6, false), liveMat);
+    live.renderOrder = 2;
+    live.visible = false;
+    scene.add(live);
+
+    const packet = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), packetMat);
+    packet.renderOrder = 3;
+    packet.visible = false;
+    scene.add(packet);
+
+    linkList.push({ id: def.id, curve, base, live, packet, active: false, phase: (i * 0.17) % 1 });
+  });
+
+  /* ---- defense barrier di gateway ---- */
+  barrier = new THREE.Group();
+  const gw = nodeById.gw.pos;
+  const planeGeo = new THREE.PlaneGeometry(1.5, 1.2);
+  const plane = new THREE.Mesh(
+    planeGeo,
+    new THREE.MeshBasicMaterial({ color: 0x2ee6a8, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false })
+  );
+  plane.rotation.y = Math.PI / 2;
+  barrier.add(plane);
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(planeGeo),
+    new THREE.LineBasicMaterial({ color: 0x2ee6a8, transparent: true, opacity: 0.55 })
+  );
+  edges.rotation.y = Math.PI / 2;
+  barrier.add(edges);
+  barrier.position.set(gw[0], gw[1] + 0.1, gw[2]);
+  barrier.visible = false;
+  scene.add(barrier);
+
+  resize();
+  new ResizeObserver(resize).observe(wrap);
+
+  updateDefense();
+  render();
+  animate();
+
+  window.__hack3d = { renderer, scene, camera, controls };
+  window.__sceneReady = true;
+  setTimeout(() => {
+    const el = $("sceneLoading");
+    if (el) el.classList.add("hide");
+    setTimeout(() => { if (el) el.style.display = "none"; }, 500);
+  }, 250);
+
+  return true;
+}
+
+function buildCar() {
+  /* Profil samping SUV bergaya Jeep Cherokee: atap rata, kabin tegak, kap pendek */
+  const s = new THREE.Shape();
+  s.moveTo(-2.55, 0.45);
+  s.lineTo(-2.62, 0.58);
+  s.lineTo(-2.62, 1.66);
+  s.quadraticCurveTo(-2.6, 1.88, -2.42, 1.91);
+  s.lineTo(-1.2, 1.94);
+  s.lineTo(0.1, 1.94);
+  s.quadraticCurveTo(0.42, 1.9, 0.98, 1.46);
+  s.lineTo(1.35, 1.4);
+  s.lineTo(2.35, 1.36);
+  s.quadraticCurveTo(2.6, 1.34, 2.68, 1.28);
+  s.lineTo(2.72, 0.8);
+  s.lineTo(2.72, 0.58);
+  s.quadraticCurveTo(2.7, 0.47, 2.55, 0.45);
+  s.lineTo(-2.55, 0.45);
+
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 1.9,
+    bevelEnabled: true,
+    bevelThickness: 0.05,
+    bevelSize: 0.045,
+    bevelSegments: 2,
+    curveSegments: 18
+  });
+  geo.translate(0, 0, -0.95);
+
+  const body = new THREE.Mesh(
+    geo,
+    new THREE.MeshPhysicalMaterial({
+      color: 0x1b3550,
+      metalness: 0.85,
+      roughness: 0.28,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    })
+  );
+  body.renderOrder = 4;
+  scene.add(body);
+
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo, 22),
+    new THREE.LineBasicMaterial({ color: 0x53dcff, transparent: true, opacity: 0.8 })
+  );
+  edges.renderOrder = 5;
+  scene.add(edges);
+
+  /* kaca samping gelap */
+  const glassMat = new THREE.MeshBasicMaterial({ color: 0x0a1828, transparent: true, opacity: 0.72, depthWrite: false });
+  [-0.952, 0.952].forEach((z) => {
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.32, 0.02), glassMat);
+    glass.position.set(-1.15, 1.64, z);
+    glass.renderOrder = 3;
+    scene.add(glass);
+  });
+
+  /* grille 7 slot khas Jeep */
+  const grilleMat = new THREE.MeshStandardMaterial({ color: 0x2a5578, emissive: 0x2f739b, emissiveIntensity: 0.9, roughness: 0.55 });
+  for (let k = 0; k < 7; k++) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.26, 0.055), grilleMat);
+    slot.position.set(2.71, 1.02, -0.45 + k * 0.15);
+    scene.add(slot);
+  }
+
+  /* lampu depan */
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0xbfefff });
+  [-0.63, 0.63].forEach((z) => {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.24), lampMat);
+    lamp.position.set(2.68, 1.18, z);
+    scene.add(lamp);
+  });
+
+  /* rel atap */
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x223a55, metalness: 0.7, roughness: 0.4 });
+  [-0.56, 0.56].forEach((z) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.05, 0.07), railMat);
+    rail.position.set(-1.15, 2.0, z);
+    scene.add(rail);
+  });
+
+  /* garis pinggang */
+  const beltMat = new THREE.LineBasicMaterial({ color: 0x2f9fc8, transparent: true, opacity: 0.5 });
+  [-0.96, 0.96].forEach((z) => {
+    const pts = [new THREE.Vector3(-2.6, 1.34, z), new THREE.Vector3(2.55, 1.3, z)];
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), beltMat));
+  });
+
+  /* roda besar + fender + velg 5 spoke */
+  const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.28, 24);
+  wheelGeo.rotateX(Math.PI / 2);
+  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0a1220, metalness: 0.3, roughness: 0.8 });
+
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0x46cff0, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+  const spokeMat = new THREE.MeshBasicMaterial({ color: 0x2b6f8c });
+
+  const flareMat = new THREE.MeshBasicMaterial({ color: 0x1b3350, transparent: true, opacity: 0.85 });
+  const flareGeo = new THREE.TorusGeometry(0.63, 0.05, 6, 22, Math.PI);
+
+  [[1.7, 1], [1.7, -1], [-1.7, 1], [-1.7, -1]].forEach(([x, side]) => {
+    const z = side * 0.95;
+
+    const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+    wheel.position.set(x, 0.5, z);
+    scene.add(wheel);
+
+    const flare = new THREE.Mesh(flareGeo, flareMat);
+    flare.position.set(x, 0.52, side * 0.955);
+    scene.add(flare);
+
+    const zf = side * 1.1;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.024, 8, 26), rimMat);
+    rim.position.set(x, 0.5, zf);
+    scene.add(rim);
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12), spokeMat);
+    hub.rotation.x = Math.PI / 2;
+    hub.position.set(x, 0.5, zf);
+    scene.add(hub);
+
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.25, 0.02), spokeMat);
+      spoke.position.set(x - Math.sin(a) * 0.145, 0.5 + Math.cos(a) * 0.145, zf);
+      spoke.rotation.z = a;
+      scene.add(spoke);
+    }
+  });
+}
+
+function resize() {
+  size.w = wrap.clientWidth || 640;
+  size.h = wrap.clientHeight || 480;
+  if (renderer) {
+    renderer.setSize(size.w, size.h, false);
+    camera.aspect = size.w / size.h;
+    camera.fov = camera.aspect < 1.15 ? 56 : 42;
+    camera.updateProjectionMatrix();
+  }
+}
+
+/* =========================================================
+   UI + SINKRONISASI
+   ========================================================= */
+function currentScenario() { return scenarios[state.scenario]; }
+
+function render() {
+  const sc = currentScenario();
+  const step = sc.steps[state.step];
+
+  const links = new Set();
+  const nodes = new Set();
+  for (let i = 0; i <= state.step; i++) {
+    sc.steps[i].links.forEach((l) => links.add(l));
+    sc.steps[i].nodes.forEach((n) => nodes.add(n));
+  }
+  state.pathNodes = nodes;
+
+  /* --- 3D sync --- */
+  nodeList.forEach((n) => {
+    const active = nodes.has(n.id);
+    n.active = active;
+    n.pulse = step.nodes.includes(n.id);
+    const col = active ? 0xff4d6a : TYPE_COLOR[n.def.type];
+    n.mat.color.setHex(col);
+    n.mat.emissive.setHex(col);
+    n.label.classList.toggle("active", active);
+    n.leader.classList.toggle("active", active);
+  });
+  linkList.forEach((L) => {
+    L.active = links.has(L.id);
+    L.live.visible = L.active;
+    L.packet.visible = L.active;
+  });
+
+  /* --- panel --- */
+  $("scTitle").textContent = sc.title;
+  $("scSummary").textContent = sc.summary;
+  $("stepKicker").textContent = "Langkah " + (state.step + 1) + " dari " + sc.steps.length;
+  $("stepTitle").textContent = step.title;
+  $("stepText").textContent = step.text;
+
+  const dots = $("dots");
+  dots.innerHTML = "";
+  sc.steps.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot" + (i <= state.step ? " on" : "");
+    dots.appendChild(d);
+  });
+
+  const log = $("log");
+  log.innerHTML = "";
+  for (let i = 0; i <= state.step; i++) {
+    const line = document.createElement("div");
+    line.className = "log-line";
+    line.innerHTML = '<span class="n">' + String(i + 1).padStart(2, "0") + '</span><span class="m">' + sc.steps[i].title + "</span>";
+    log.appendChild(line);
+  }
+  log.scrollTop = log.scrollHeight;
+
+  $("mitigList").innerHTML = sc.mitigations.map((m) => "<li>" + m + "</li>").join("");
+  $("prevBtn").disabled = state.step === 0;
+  $("nextBtn").disabled = state.step === sc.steps.length - 1;
+  $("playBtn").textContent = state.playing ? "⏸ Jeda" : "▶ Jalankan simulasi";
+}
+
+function selectNode(id) {
+  const info = nodeInfo[id];
+  if (!info) return;
+  state.selected = id;
+
+  $("ndAvatar").textContent = info.avatar;
+  $("ndTitle").textContent = info.name;
+  $("ndText").textContent = info.text;
+  $("ndTags").innerHTML = info.tags
+    .map((t) => '<span class="tagx' + (/kritis|relay|langsung|luas|akses fisik|serang/i.test(t) ? " hot" : "") + '">' + t + "</span>")
+    .join("");
+}
+
+function stop() {
+  state.playing = false;
+  if (state.timer) {
+    clearInterval(state.timer);
+    state.timer = null;
+  }
+  if (state.savedCam) state.camFocus = "restore";
+  $("playBtn").textContent = "▶ Jalankan simulasi";
+}
+
+function play() {
+  if (state.playing) { stop(); return; }
+  const sc = currentScenario();
+  if (state.step >= sc.steps.length - 1) {
+    state.step = 0;
+    render();
+  }
+  state.playing = true;
+  if (!state.savedCam) {
+    state.savedCam = {
+      pos: camera.position.clone(),
+      target: controls.target.clone(),
+      dist: camera.position.distanceTo(controls.target)
+    };
+  }
+  state.camFocus = true;
+  controls.autoRotate = false;
+  $("playBtn").textContent = "⏸ Jeda";
+  state.timer = setInterval(() => {
+    const max = currentScenario().steps.length - 1;
+    if (state.step >= max) { stop(); return; }
+    state.step++;
+    render();
+  }, 3800);
+}
+
+function updateDefense() {
+  wrap.classList.toggle("defense-on", state.defense);
+  const t = $("defenseToggle");
+  t.classList.toggle("on", state.defense);
+  t.setAttribute("aria-checked", String(state.defense));
+  nodeList.forEach((n) => { n.shield.visible = state.defense; });
+  if (barrier) barrier.visible = state.defense;
+}
+
+/* =========================================================
+   ANIMASI
+   ========================================================= */
+const tmpVec = new THREE.Vector3();
+const focusTgt = new THREE.Vector3();
+const focusDir = new THREE.Vector3();
+const focusHome = new THREE.Vector3(0, 1.35, 0);
+
+function animate() {
+  window.__frames = (window.__frames || 0) + 1;
+  if (!SNAP || window.__frames < 90) requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+
+  /* kamera: zoom ringan ke komponen langkah aktif saat simulasi berjalan */
+  if (state.playing && state.camFocus !== false) {
+    const ids = currentScenario().steps[state.step].nodes;
+    focusTgt.set(0, 0, 0);
+    let cnt = 0;
+    ids.forEach((id) => {
+      const p = nodeById[id].pos;
+      focusTgt.x += p[0];
+      focusTgt.y += p[1];
+      focusTgt.z += p[2];
+      cnt++;
+    });
+    if (cnt) focusTgt.divideScalar(cnt);
+    focusTgt.lerp(focusHome, 0.45);
+    focusTgt.y += 0.1;
+    controls.target.lerp(focusTgt, 0.035);
+
+    if (state.savedCam) {
+      const want = Math.max(8.6, state.savedCam.dist * 0.78);
+      focusDir.copy(camera.position).sub(controls.target);
+      const cur = focusDir.length();
+      if (cur > 0.001) {
+        const nd = cur + (want - cur) * 0.05;
+        camera.position.copy(controls.target).addScaledVector(focusDir.normalize(), nd);
+      }
+    }
+  } else if (state.camFocus === "restore" && state.savedCam) {
+    camera.position.lerp(state.savedCam.pos, 0.06);
+    controls.target.lerp(state.savedCam.target, 0.06);
+    if (camera.position.distanceTo(state.savedCam.pos) < 0.05) {
+      state.camFocus = false;
+      state.savedCam = null;
+      controls.autoRotate = true;
+    }
+  }
+
+  controls.update();
+
+  nodeList.forEach((n) => {
+    const dim = state.playing && state.pathNodes && !state.pathNodes.has(n.id);
+    n.hidden = dim;
+    if (dim) {
+      n.label.style.opacity = "0";
+      n.leader.style.opacity = "0";
+    }
+    const op = dim ? 0.05 : 1;
+    n.mat.opacity += (op - n.mat.opacity) * 0.14;
+    if (n.darkMat) n.darkMat.opacity = n.mat.opacity;
+
+    let s = 1;
+    if (n.active) s = n.pulse ? 1.18 + Math.sin(t * 4.5 + n.phase) * 0.07 : 1.09;
+    if (state.selected === n.id) s = Math.max(s, 1.32);
+    n.group.scale.setScalar(s);
+    if (n.shape) n.shape.rotation.y += n.active ? 0.018 : 0.005;
+    if (n.shield.visible) n.shield.rotation.y += 0.006;
+  });
+
+  const baseMatShared = linkList.length ? linkList[0].base.material : null;
+  if (baseMatShared) baseMatShared.opacity = state.playing ? 0.04 : 0.2;
+
+  linkList.forEach((L) => {
+    if (!L.active) return;
+    const u = (t * 0.34 + L.phase) % 1;
+    L.curve.getPoint(u, tmpVec);
+    L.packet.position.copy(tmpVec);
+  });
+
+  const w = size.w;
+  const h = size.h;
+  const boxes = [];
+  nodeList.forEach((n) => {
+    if (n.hidden) return;
+    tmpVec.copy(n.group.position).project(camera);
+    const px = (tmpVec.x * 0.5 + 0.5) * w;
+    const py = (-tmpVec.y * 0.5 + 0.5) * h;
+    boxes.push({
+      n,
+      x: px,
+      y: py,
+      sx: px,
+      sy: py,
+      side: n.side,
+      vis: tmpVec.z <= 1
+    });
+  });
+
+  /* dorong label yang bertumpuk menjauh dari tetangganya */
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i];
+        const b = boxes[j];
+        if (!a.vis || !b.vis) continue;
+        if (a.side !== b.side) continue;
+        const gap = a.side === "above" ? 31 : 27;
+        if (Math.abs(a.y - b.y) >= gap) continue;
+        if (a.side === "above" && Math.abs(a.x - b.x) > 64) continue;
+        if (a.side === "above") a.y = Math.min(a.y, b.y - gap);
+        else a.y = Math.max(a.y, b.y + gap);
+        a.y = Math.max(a.sy - 150, Math.min(a.sy + 150, a.y));
+      }
+    }
+  }
+
+  boxes.forEach((b) => {
+    let x;
+    let y;
+    let tf;
+    let lx;
+    if (b.side === "above") {
+      x = Math.max(44, Math.min(w - 44, b.x));
+      y = Math.max(14, Math.min(h - 14, b.y - 28));
+      tf = "translate(-50%,-100%) ";
+      lx = x;
+    } else if (b.side === "right") {
+      x = w - 14;
+      y = Math.max(16, Math.min(h - 16, b.y));
+      tf = "translate(-100%,-50%) ";
+      lx = x - 84;
+    } else {
+      x = 14;
+      y = Math.max(16, Math.min(h - 16, b.y));
+      tf = "translate(0,-50%) ";
+      lx = x + 84;
+    }
+    b.n.label.style.transform = tf + "translate(" + x + "px," + y + "px)";
+    const show = b.vis && !b.n.hidden;
+    b.n.label.style.opacity = show ? (b.n.active ? "1" : "0.8") : "0";
+
+    const line = b.n.leader;
+    line.setAttribute("x1", b.sx.toFixed(1));
+    line.setAttribute("y1", b.sy.toFixed(1));
+    line.setAttribute("x2", lx.toFixed(1));
+    line.setAttribute("y2", y.toFixed(1));
+    line.style.opacity = show ? "1" : "0";
+  });
+
+  renderer.render(scene, camera);
+}
+
+/* =========================================================
+   INTERAKSI
+   ========================================================= */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = null;
+
+function pick(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  return hits.length ? hits[0].object.userData.nodeId : null;
+}
+
+canvas.addEventListener("pointerdown", (e) => { downPos = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener("pointerup", (e) => {
+  if (!downPos) return;
+  const dx = e.clientX - downPos.x;
+  const dy = e.clientY - downPos.y;
+  downPos = null;
+  if (dx * dx + dy * dy > 36) return;
+  const id = pick(e.clientX, e.clientY);
+  if (id) selectNode(id);
+});
+canvas.addEventListener("pointermove", (e) => {
+  canvas.style.cursor = pick(e.clientX, e.clientY) ? "pointer" : "";
+});
+
+/* =========================================================
+   WIRING UI
+   ========================================================= */
+$("playBtn").addEventListener("click", play);
+
+$("nextBtn").addEventListener("click", () => {
+  stop();
+  const max = currentScenario().steps.length - 1;
+  if (state.step < max) { state.step++; render(); }
+});
+
+$("prevBtn").addEventListener("click", () => {
+  stop();
+  if (state.step > 0) { state.step--; render(); }
+});
+
+document.querySelectorAll(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    stop();
+    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("on"));
+    tab.classList.add("on");
+    state.scenario = tab.dataset.scenario;
+    state.step = 0;
+    render();
+  });
+});
+
+$("defenseToggle").addEventListener("click", () => {
+  state.defense = !state.defense;
+  updateDefense();
+});
+$("defenseToggle").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    state.defense = !state.defense;
+    updateDefense();
+  }
+});
+
+/* =========================================================
+   INIT
+   ========================================================= */
+render();
+init3D();
+</script>
+</body>
+</html>
